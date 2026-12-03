@@ -162,25 +162,89 @@ curl -X PUT https://registry.npmmirror.com/dsh-connect-tabbit/sync
 
 ## 5. 提交收录
 
-投稿**只有一个文件**，不要手改 README（那是脚本生成的，手改必冲突）。
+仓库已经公开在 `dx2020z/dsh-connect-tabbit`，所以这一步的每个值都是确定的，不需要再替换。
 
-1. Fork `awesome-dsh-plugin/awesome-dsh-plugin`
-2. 把 `submit/<owner>__dsh-connect-tabbit.yml` 复制到 `data/plugins/<owner>__dsh-connect-tabbit.yml`
-3. 提 PR，一个 PR 只加这一条
+**投稿只有一个文件。不要手改他们的 README**——那是脚本生成的，手改必然冲突。
 
-文件内容（`submit/` 里已经是这个样子，无注释版——注释会被当成数据带进条目）：
+### 5.1 在 GitHub 上操作
+
+1. 打开 <https://github.com/awesome-dsh-plugin/awesome-dsh-plugin> → 点 **Fork**
+2. 在你 fork 的仓库里点 **Add file → Create new file**
+3. 文件名（含路径）逐字填：
+
+   ```
+   data/plugins/dx2020z__dsh-connect-tabbit.yml
+   ```
+
+4. 内容整段粘进去（就是 5.2，与本仓库 `submit/dx2020z__dsh-connect-tabbit.yml` 同一份）
+5. **Commit changes**（提交到你 fork 的 main 即可）
+6. 回到你 fork 的首页 → **Contribute → Open pull request**
+7. 标题和正文用 5.3 那段
+
+### 5.2 文件内容
 
 ```yaml
-url: https://github.com/<owner>/dsh-connect-tabbit
-name: <owner>/dsh-connect-tabbit
+url: https://github.com/dx2020z/dsh-connect-tabbit
+name: dx2020z/dsh-connect-tabbit
 category: model
 description:
   en: 'Relays Tabbit Browser built-in models into DeepSeek Harness: imports the local browser session, pools several accounts with automatic failover, and falls back to a free unlimited Default model.'
   zh: 把 Tabbit 浏览器内置的模型接进 DeepSeek Harness：导入本机浏览器登录态、多账号自动故障转移，并以免费不限量的 Default 模型兜底。
-icon: https://raw.githubusercontent.com/<owner>/dsh-connect-tabbit/main/icons/icon-128.png
+icon: https://raw.githubusercontent.com/dx2020z/dsh-connect-tabbit/main/icons/icon-128.png
 ```
 
-### 本地自查
+**两个容易出错的点：**
+
+- 文件名必须是 `dx2020z__dsh-connect-tabbit.yml`，**两个下划线**
+- 不要加注释。YAML 里写什么就会变成条目数据，示例注释也会一起带进去
+
+### 5.3 PR 标题与正文（直接复制）
+
+**标题：**
+
+```
+Add dx2020z/dsh-connect-tabbit (model)
+```
+
+**正文：**
+
+```markdown
+Adds one entry for my own repository, `dx2020z/dsh-connect-tabbit` — a plugin that relays
+Tabbit Browser's built-in models into DeepSeek Harness as a model provider.
+
+**What it does**
+
+- Imports the local Tabbit sign-in (CDP, offline DPAPI decrypt on Windows, or a pasted cookie)
+- Keeps several accounts in a pool with automatic failover when one is rate-limited or expired
+- Registers 34 models; the free `Default` model costs no quota and serves as a fallback
+- Ships a settings page (Settings → Tabbit) for accounts and quota, per-model visibility,
+  which context is sent, and a user-defined instruction
+
+**Honest limitations** (documented in the README, not only here)
+
+- No tool calling. Tabbit is an agent product that intercepts tool calls and returns an empty
+  body; seven attempts at injecting a tool protocol were all refused. The plugin declares no
+  tool support and raises a clear error instead of returning empty text.
+- No image input.
+- Upstream request body is capped at roughly 19 KB.
+- Depends on Tabbit's undocumented endpoints, so an upstream update can break it. The README
+  has a table of which upstream changes are fixable and which are not.
+
+**Checklist**
+
+- `dsh.bundle.patch` declared in `package.json`; `cordis.patch.yml` present — yes
+- `dsh-plugin` topic on the repository — yes
+- Repository created 2026-12-04; submitting after the one-day bar — yes
+- One entry in this PR — yes
+- Entry filename matches the slug derived from `url` — yes
+- `icon` is a GitHub-hosted 128×128 PNG — yes
+
+The plugin reverse-engineers Tabbit's private API, which may violate its terms of service.
+The README and `docs/DISCLAIMER.md` state the account-ban risk explicitly; it is intended for
+personal study and research use only.
+```
+
+### 5.4 可选：本地先跑一遍他们的校验
 
 ```bash
 git clone https://github.com/awesome-dsh-plugin/awesome-dsh-plugin
