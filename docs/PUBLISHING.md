@@ -57,11 +57,17 @@ git push -u origin main
 ### 2.1 发布前自检
 
 ```bash
+node scripts/check-secrets.mjs        # 凭证与隐私扫描（必跑）
 node scripts/check-repo.mjs --allow-placeholder   # 占位符还没替换时先这么跑
 node scripts/check-repo.mjs                       # 替换完占位符后必须全绿
 ```
 
-它查 39 项：`package.json` 的入口/图标/patch 文件是否真的存在、`files` 有没有漏掉入口（漏了用户装上就是坏的）、`lib/` 的相对 import 能不能解析、`locale` 中英 key 是否对齐、`locale` 声明的 `meta.detail` 文件存不存在、README 与 docs 里的相对链接和图片是否都存在、图片是不是真的位图（扩展名写 `.png` 实际是 SVG 会被市场退稿）、`submit/` 条目是否符合市场规则、`.gitignore` 有没有挡住凭据。
+**`check-secrets.mjs` 查的是"这个仓库能不能公开"**：JWT、cookie 里的 `token=`、真实邮箱、
+`C:\Users\<你的名字>` 这类本机路径、Google userId 形态。任何一项命中都会以非零退出。
+
+`--all` 参数连 **git 历史**一起扫——文件里删掉了不等于历史里没有，这一点最容易被忽略。
+
+`check-repo.mjs` 查 39 项：`package.json` 的入口/图标/patch 文件是否真的存在、`files` 有没有漏掉入口（漏了用户装上就是坏的）、`lib/` 的相对 import 能不能解析、`locale` 中英 key 是否对齐、`locale` 声明的 `meta.detail` 文件存不存在、README 与 docs 里的相对链接和图片是否都存在、图片是不是真的位图（扩展名写 `.png` 实际是 SVG 会被市场退稿）、`submit/` 条目是否符合市场规则、`.gitignore` 有没有挡住凭据。
 
 `--allow-placeholder` 只放行「占位符没替换」这一项，别的一律照样查。
 
@@ -254,6 +260,7 @@ node scripts/check-peer-range.cjs 0.3.0-rc.1   # 应该报不匹配
 ```markdown
 - [ ] `node scripts/set-repo.mjs <owner>` 跑过，`package.json` 里没有 REPLACE_ME
 - [ ] `assets/community-qr.png` 已换成真实二维码
+- [ ] `node scripts/check-secrets.mjs --all` **全部通过**（含 git 历史）
 - [ ] `node scripts/check-repo.mjs` **全部通过**（不加 `--allow-placeholder`）
 - [ ] `git status` 里没有 cookie / token / `tabbit-connect.json`
 - [ ] `node scripts/check-syntax.mjs` 通过

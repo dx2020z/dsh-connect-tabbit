@@ -31,3 +31,8 @@ jobs:
 
       - name: Preflight
         run: node scripts/check-repo.mjs
+
+      # 任何一次推送都要先过这一关：JWT、cookie、真实邮箱、本机路径一个都不许出现。
+      # 加在 CI 而不只是本地，是因为"记得跑"这件事靠不住。
+      - name: Credential scan
+        run: node scripts/check-secrets.mjs
