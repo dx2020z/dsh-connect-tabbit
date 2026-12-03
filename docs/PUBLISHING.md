@@ -67,7 +67,7 @@ node scripts/check-repo.mjs                       # 替换完占位符后必须�
 
 `--all` 参数连 **git 历史**一起扫——文件里删掉了不等于历史里没有，这一点最容易被忽略。
 
-`check-repo.mjs` 查 39 项：`package.json` 的入口/图标/patch 文件是否真的存在、`files` 有没有漏掉入口（漏了用户装上就是坏的）、`lib/` 的相对 import 能不能解析、`locale` 中英 key 是否对齐、`locale` 声明的 `meta.detail` 文件存不存在、README 与 docs 里的相对链接和图片是否都存在、图片是不是真的位图（扩展名写 `.png` 实际是 SVG 会被市场退稿）、`submit/` 条目是否符合市场规则、`.gitignore` 有没有挡住凭据。
+`check-repo.mjs` 查 42 项：`package.json` 的入口/图标/patch 文件是否真的存在、`files` 有没有漏掉入口（漏了用户装上就是坏的）、`lib/` 的相对 import 能不能解析、`locale` 中英 key 是否对齐、`locale` 声明的 `meta.detail` 文件存不存在、README 与 docs 里的相对链接和图片是否都存在、图片是不是真的位图（扩展名写 `.png` 实际是 SVG 会被市场退稿）、`submit/` 条目是否符合市场规则、`.gitignore` 有没有挡住凭据。
 
 `--allow-placeholder` 只放行「占位符没替换」这一项，别的一律照样查。
 
@@ -208,7 +208,7 @@ npm ci && node scripts/generate-readme.mjs
 
 - **描述是否属实**——这是最容易被退回的一条。描述里写的每个能力，代码里都要能对上。
 - **分类是否贴切**——选得不够准维护者会直接改，不会打回。
-- **是不是占位/空壳仓库**——本插件有 8 个模块约 2000 行实现 + 17 个自测脚本。
+- **是不是占位/空壳仓库**——本插件有 10 个模块约 3700 行实现 + 20 个自测脚本。
 - **源码里有没有可疑东西**——凭据外传、混淆代码、异常安装期行为。
 
 ### 分类怎么选

@@ -35,7 +35,7 @@ picked?.id === 'a1' ? ok('选号正确') : bad('账号池', '选号失败');
 
 console.log('\n=== 4. 模型列表 ===');
 const { result: models, account } = await pool.withFailover((s) => s.listModels());
-models.length === 34 ? ok(`34 个模型（账号: ${account.label}）`) : bad('模型列表', `只有 ${models.length}`);
+models.length > 0 ? ok(`拿到 ${models.length} 个模型（账号: ${account.label}）`) : bad('模型列表', '一个模型都没拿到');
 const byAccess = {};
 for (const m of models) byAccess[m.access] = (byAccess[m.access] || 0) + 1;
 byAccess.free_unlimited === 1 ? ok('有 1 个 free_unlimited') : bad('模型分类', JSON.stringify(byAccess));

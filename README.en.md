@@ -415,8 +415,14 @@ The 19 KB hard limit. Start a new conversation, or keep key facts in the most re
 
 ### "Tabbit was not started with a debugging port"
 
-Use the `Tabbit-调试端口启动.bat` launcher (starts with `--remote-debugging-port=9223`),
-or fully close Tabbit and use the offline decrypt path.
+Start Tabbit with a debugging port. From a shell (substitute your own install path):
+
+```bat
+"C:\Users\<you>\AppData\Local\Tabbit\Tabbit.exe" --remote-debugging-port=9223
+```
+
+Or simpler: **fully close Tabbit** and use the offline decrypt path — that one needs no
+debugging port.
 
 ### Does it work on macOS / Linux?
 
@@ -604,7 +610,7 @@ Not affiliated with, or endorsed by, Tabbit or DeepSeek. Full terms in the [Disc
 
 ## License
 
-[MIT](LICENSE) · Copyright (c) 2026 段骁 ([@dx2020z](https://github.com/dx2020z))
+[MIT](LICENSE) · Copyright (c) 2026 [dx2020z](https://github.com/dx2020z)
 
 <p align="center">
   <sub>If this plugin saved you an afternoon, say so in the group.</sub>

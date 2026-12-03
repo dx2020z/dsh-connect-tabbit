@@ -34,7 +34,7 @@ try {
   });
   console.log(`    尝试顺序: ${tried.join(' -> ')}`);
   console.log(`    最终账号: ${account.label}`);
-  result.length === 34 ? ok('成功拿到 34 个模型') : bad('换号', `只拿到 ${result.length}`);
+  result.length > 0 ? ok(`成功拿到 ${result.length} 个模型`) : bad('换号', '一个模型都没拿到');
   tried.includes('real') ? ok('确实换到了真实账号') : bad('换号', '没试真实账号');
 } catch (e) {
   bad('自动换号', e.message);

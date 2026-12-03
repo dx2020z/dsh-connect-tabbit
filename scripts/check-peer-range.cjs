@@ -27,8 +27,11 @@ if (!semver) {
 }
 
 if (!semver) {
-  console.log('❌ 无法加载 semver，跳过验证');
-  process.exit(0);
+  console.error('❌ 无法加载 semver，验证**没有执行**。');
+  console.error('   这不是"通过"——PUBLISHING 把它当作 DSH 升级时的唯一校验手段，');
+  console.error('   跳过却返回 0 会让自动化误以为检查过了。');
+  console.error('   修法：npm i --no-save semver  或  DSH_SEMVER_PATH=<...>/node_modules/semver 后再跑。');
+  process.exit(2);
 }
 
 console.log('\n范围'.padEnd(52) + '| 版本'.padEnd(14) + '| 匹配');

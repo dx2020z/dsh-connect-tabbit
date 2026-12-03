@@ -105,7 +105,7 @@ DSH 的模型选择器里会多出一个 **Tabbit** 渠道，下面有 34 个模
 | **自定义指令** | ✅ | 自定人设/规矩，排在请求最前面，不受上面开关影响 |
 | **接口域名可切换** | ✅ | 国际版 / 国内版 / 自定义；国内版未实测 |
 | 纯文本对话 | ✅ | 正常可用 |
-| 流式输出 | ✅ | 按段落切块推送 |
+| 流式输出 | ✅ | 收到正文后按短块推送（24 字符一块），不是逐 token 流 |
 | 思考链（reasoning） | ✅ | 部分模型输出，见 [思考链](#思考链) |
 | 多轮上下文 | ✅ | 每轮自动截断，见 [上下文容量](docs/capacity-and-switching.md) |
 | 多账号 / 自动换号 | ✅ | 遇限流/失效自动切换 |
@@ -460,8 +460,13 @@ web.tabbit.ai
 
 ### 报「Tabbit 未以调试端口启动」
 
-用桌面 `Tabbit-调试端口启动.bat` 启动浏览器（带 `--remote-debugging-port=9223`）。
-或者完全退出 Tabbit，用离线解密路径导入。
+用带调试端口的参数启动 Tabbit。命令行（把路径换成你自己的安装位置）：
+
+```bat
+"C:\Users\<你>\AppData\Local\Tabbit\Tabbit.exe" --remote-debugging-port=9223
+```
+
+或者简单点：**完全退出 Tabbit**，用离线解密路径导入 —— 那条不需要调试端口。
 
 ### macOS / Linux 能用吗
 
@@ -530,9 +535,10 @@ node scripts/selftest-attachments.mjs  # 文件附件
 node scripts/selftest-concurrency.mjs  # 并发与限流
 node scripts/selftest-tier.mjs         # 会员等级与模型可用性
 node scripts/selftest-routes.mjs       # 设置页后端路由（不需要网络，也不需要账号）
+node scripts/selftest-store.mjs        # 凭据加密存储与设置持久化（不需要网络与账号）
 ```
 
-**`scripts/` 下有 20 个自测脚本。** 纯逻辑的那些（截断与提问保留、容量策略、账号池、badge、等级判定、记忆提取、思考链、并发闸门、附件解析、设置页后端路由）不需要账号，直接跑就行；带 `-real` / `e2e` / `thinking-models` 字样的会真的打 Tabbit 接口，需要本机有可用账号和代理，另外 `selftest-detect.mjs` 只报告本机环境检测结果。
+**`scripts/` 下有 21 个自测脚本。** 纯逻辑的那些（截断与提问保留、容量策略、账号池、badge、等级判定、记忆提取、思考链、并发闸门、附件解析、设置页后端路由、存储持久化）不需要账号，直接跑就行；带 `-real` / `e2e` / `thinking-models` 字样的会真的打 Tabbit 接口，需要本机有可用账号和代理，另外 `selftest-detect.mjs` 只报告本机环境检测结果。
 
 ---
 
@@ -646,7 +652,7 @@ node scripts/selftest-routes.mjs       # 设置页后端路由（不需要网络
 
 ## License
 
-[MIT](LICENSE) · Copyright (c) 2026 段骁 ([@dx2020z](https://github.com/dx2020z))
+[MIT](LICENSE) · Copyright (c) 2026 [dx2020z](https://github.com/dx2020z)
 
 <p align="center">
   <sub>如果这个插件帮你少踩了一个坑，回群里说一声就行。</sub>

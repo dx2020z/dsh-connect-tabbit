@@ -3,7 +3,7 @@
   "displayName": "DSH Connect Tabbit",
   "version": "0.1.0",
   "description": "Use Tabbit Browser's built-in models as a DeepSeek Harness provider: one-click sign-in import, multi-account pool with automatic failover, and a free unlimited Default model as fallback.",
-  "author": "dsh-connect-tabbit contributors",
+  "author": "dx2020z (https://github.com/dx2020z)",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -50,6 +50,7 @@
       "platform": "web",
       "inject": [
         "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-settings-plugins",
         "@deepseek-ai/dsh-client-ui-slots",
         "@deepseek-ai/dsh-client-locale"
       ]
