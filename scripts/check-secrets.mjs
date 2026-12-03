@@ -43,7 +43,10 @@ const EMAIL_ALLOWLIST = [
 ];
 
 /** 允许出现在路径示例里的占位用户名。 */
-const USER_ALLOWLIST = /^(demo|user|username|public|<user>|\{user\}|you|your-name)$/i;
+const USER_ALLOWLIST = /^(demo|user|username|public|you|your-name)$/i;
+
+/** 任何尖括号占位符都算示例，比如 `<真名>`、`<user>`。 */
+const isPlaceholder = (text) => /<[^<>]{1,20}>/.test(text);
 
 const RULES = [
   {
@@ -141,6 +144,8 @@ function scanText(label, text) {
       // git 自己的对象 id（40 位）和 sha256（64 位）不是密钥。
       // 不排除的话，扫历史时每一条 commit / blob 都会变成"长 hex"告警。
       if (rule.label.startsWith('长 hex') && (hit.length === 40 || hit.length === 64)) continue;
+      // 尖括号占位符（本文件自己的说明文字里就有）不算泄露
+      if (isPlaceholder(hit)) continue;
       const entry = {
         where: label,
         rule: rule.label,
