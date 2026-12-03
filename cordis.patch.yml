@@ -1,0 +1,6 @@
+# Register the Tabbit provider without changing the profile's default model.
+# The plugin talks to Tabbit over the configured HTTP proxy using cookies you
+# import from your Tabbit Browser sign-in; no separate OAuth flow is started.
+- insert:
+    - id: dsh-connect-tabbit
+      name: dsh-connect-tabbit

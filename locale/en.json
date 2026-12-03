@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "DSH Connect Tabbit",
+    "description": "Use Tabbit Browser's built-in models as a DeepSeek Harness provider. Import your Tabbit sign-in in one click, keep several accounts in a pool with automatic failover, and fall back to the free unlimited Default model when other providers are unavailable. Text-only: tool calling and image input are not supported.",
+    "detail": "docs/DETAIL.md"
+  }
+}

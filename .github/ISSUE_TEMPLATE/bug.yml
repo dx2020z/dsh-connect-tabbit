@@ -1,0 +1,102 @@
+name: 出问题了
+description: 装不上、用不了、发现 Tabbit 接口变了，都报这里
+title: '[bug] '
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈。**报 bug 不用客气，但请把现象写具体**——
+        "不能用"我猜不出是装不上还是调不通。
+
+        提之前请先扫一眼 [已有 issue](https://github.com/dx2020z/dsh-connect-tabbit/issues?q=is%3Aissue)，
+        很可能已经有人报过同一个问题了。
+
+  - type: textarea
+    id: symptom
+    attributes:
+      label: 发生了什么
+      description: 你做了什么、期待什么、实际看到什么。
+      placeholder: |
+        我点了「从 Tabbit 导入」，弹出报错「Tabbit 未以调试端口启动」。
+        期待是直接导入成功。我已经把 Tabbit 完全退出了。
+    validations:
+      required: true
+
+  - type: textarea
+    id: error
+    attributes:
+      label: 报错原文
+      description: 原样粘贴报错文本，或者贴截图。别只写"报错了"。
+      render: text
+    validations:
+      required: true
+
+  - type: input
+    id: model
+    attributes:
+      label: 用的哪个模型
+      description: 模型选择器里显示的名字。`Default` 和 premium 模型的行为不一样，这一项很关键。
+      placeholder: Default / Claude-Sonnet-5 / DeepSeek-V4.1-Flash
+    validations:
+      required: true
+
+  - type: dropdown
+    id: when
+    attributes:
+      label: 什么时候开始坏的
+      description: 用来区分「从来没装上」和「昨天还好、今天坏了」——后者通常意味着上游改了接口。
+      options:
+        - 从装上就没成过
+        - 之前能用，突然就坏了（没升级过插件）
+        - 升级插件之后坏的
+        - 升级 DSH 之后坏的
+        - 换了网络 / 代理之后坏的
+        - 不确定
+    validations:
+      required: true
+
+  - type: input
+    id: plugin-version
+    attributes:
+      label: 插件版本
+      description: 设置页里能看到；或者跑 `dsh plugin list`。
+      placeholder: 0.1.0
+
+  - type: input
+    id: dsh-version
+    attributes:
+      label: DSH 版本
+      placeholder: 0.2.2-rc.5
+
+  - type: input
+    id: tabbit-version
+    attributes:
+      label: Tabbit 浏览器版本
+      description: 在 Tabbit 的「关于」里能查到。上游一改插件就可能失效，版本号是判断依据。
+      placeholder: 1.9.3
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 操作系统
+      options:
+        - Windows 11
+        - Windows 10
+        - macOS
+        - Linux
+        - 其它
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 提之前确认一下
+      options:
+        - label: 我看过 README 的「常见问题」和「上游变化与维护」两节
+          required: true
+        - label: 我搜索过已有 issue，没有重复
+          required: true
+        - label: 我贴的是真实报错，不是"不能用"三个字
+          required: true

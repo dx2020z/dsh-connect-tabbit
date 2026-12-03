@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "DSH Connect Tabbit",
+    "description": "把 Tabbit 浏览器的内置模型接入 DeepSeek Harness。一键从 Tabbit 导入登录态，多账号组成账号池并自动换号，其他渠道不可用时可用免费的 Default 模型兜底。仅支持纯文本：不支持工具调用与图片输入。",
+    "detail": "docs/DETAIL.md"
+  }
+}

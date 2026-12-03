@@ -1,0 +1,33 @@
+name: checks
+
+# 只跑不需要网络的检查。
+#
+# 单元测试故意不放进 CI：它们需要一个真实的 Tabbit 账号 + HTTP 代理，
+# 在 GitHub Actions 里跑不了。仓库的其它检查（文件完整性、Markdown 链接、
+# 图片格式、市场条目规则、files 覆盖）都不需要网络，放在这里防止腐烂。
+#
+# 想跑完整测试请看 README 的「跑测试」一节，需要本机环境。
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  repo:
+    name: repo checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Preflight
+        run: node scripts/check-repo.mjs

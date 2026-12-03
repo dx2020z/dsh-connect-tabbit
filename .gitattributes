@@ -1,0 +1,15 @@
+# 统一换行符：仓库里一律 LF，检出时按平台。
+# 不加这个的话，Windows 上提交会把 LF 转成 CRLF，
+# 别人 clone 下来跑 shell 脚本或 CI 就会遇到 ^M 之类的问题。
+* text=auto eol=lf
+
+# 二进制：不要做任何换行或文本处理
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.tgz binary
+
+# Windows 专用脚本保留 CRLF 也可以，但本仓库没有 .bat/.cmd
