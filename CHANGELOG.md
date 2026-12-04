@@ -42,6 +42,11 @@
 
 发布前修复的问题（完整成因见 [docs/bugfix-2026-12-03.md](docs/bugfix-2026-12-03.md)）：
 
+- **登录失效时只抛上游原始报错** → 用户在 Tabbit 里退出登录后，DSH 里只会看到
+  `建房间失败（HTTP 401）：{"message": "LOGIN_INVALIDATED"}`，既不知道原因也不知道怎么办。
+  现在翻译成可操作提示（去「设置 → Tabbit」重新导入），错误对象带 `status: 401`
+  让账号池能判定"该换号"，设置页对应账号显示「登录态失效，需要重新导入」
+
 - **设置页的 HTTP 接口可被陌生网页调用** → 路由没有跨源校验，也不检查请求方法。
   你在浏览器里打开的任何网页都能 `fetch` 到 `http://127.0.0.1:<port>/api/tabbit-connect/remove`，
   用 `Content-Type: text/plain` 发 POST 还能绕过 CORS 预检，从而删账号、切换接口域名。
