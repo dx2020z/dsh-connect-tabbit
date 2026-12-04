@@ -71,17 +71,76 @@ DSH 的模型选择器里会多出一个 Tabbit 渠道，当前 35 个模型可�
 不用等插件市场上架，仓库公开的那一刻就能装。市场只是个索引，它本身不托管任何东西，
 装的时候还是从 GitHub 或 npm 拉。
 
+一共四种装法，按省事程度排。第一种最推荐，不需要碰命令行。
+
+### 方法一：在界面里点几下（推荐）
+
+DSH 侧边栏点 **Plugins** → 右上角 **Add plugin** → 在输入框里粘贴这一串：
+
+```
+github:dx2020z/dsh-connect-tabbit
+```
+
+然后点 **Install**。装的过程中能看到 pnpm 的输出，装完它会问要不要现在启用，选 **Enable now**。
+
+这条路的好处是不用记命令、不用管 profile 名字，出错了界面上直接能看到原因。
+装完记得重启 DSH，见下面「装完之后」。
+
+### 方法二：命令行装 GitHub 版
+
+习惯用终端的话：
+
 ```bash
 dsh plugin --profile desktop add github:dx2020z/dsh-connect-tabbit
 ```
 
-`--profile` 换成你自己的 profile 名，单 profile 的桌面安装通常就是 `desktop`。
+`--profile` 换成你自己的 profile 名。单 profile 的桌面安装通常就是 `desktop`；
+Web 版是 `web`，如果你用的是 TUI 那就是它的 profile 名。
 
-如果哪天发到 npm 了，命令会短一点：`dsh plugin --profile desktop add dsh-connect-tabbit`。
-自己改代码用 `link:<插件目录的绝对路径>` 的形式，改完即时生效。
+### 方法三：装 npm 版（等发版后可用）
 
-装完要重启 DSH 进程，模型选择器里才会出现 Tabbit。这个插件没有安装脚本，
-正常不会弹 pnpm 的构建授权；如果真弹了，先看清楚它要跑什么再决定。
+```bash
+dsh plugin --profile desktop add dsh-connect-tabbit
+```
+
+命令最短，但前提是我已经把包发到 npm。**现在还没发**，所以这条暂时走不通，
+发了我会在 [Releases](https://github.com/dx2020z/dsh-connect-tabbit/releases) 里说。
+
+### 方法四：下载源码自己装
+
+想改代码、或者想看清楚里面到底写了什么：
+
+```bash
+git clone https://github.com/dx2020z/dsh-connect-tabbit.git
+cd dsh-connect-tabbit
+dsh plugin --profile desktop add link:<刚克隆下来的目录的绝对路径>
+```
+
+`link:` 是软链接，改完源码不用重装，重启 DSH 就生效。适合自己折腾。
+
+也可以直接在 GitHub 页面点 **Code → Download ZIP**，解压后用同样的 `link:` 命令装。
+
+### 装完之后
+
+**必须重启 DSH 进程**，模型选择器里的 Tabbit 渠道才会出现。
+
+这个插件没有安装脚本，正常不会弹 pnpm 的构建授权。如果真弹了，先看清楚它要跑什么再决定。
+那通常是 profile 里别的插件留下的待批准项，不一定是这个插件的。
+
+装完如果找不到入口，看[用起来 → 设置页在哪](#设置页在哪)。
+
+### 装不上怎么办
+
+**报 `Cannot access GitHub` 或超时**：网络到不了 GitHub。DSH 会提示改用国内镜像，
+或者你挂个代理再试。
+
+**报 `ERR_PNPM_IGNORED_BUILDS`**：几乎总是 profile 里别的插件留下的待批准构建脚本，
+pnpm 每次 add 都会重新校验整棵依赖树。在 Plugins 页面里批准那些脚本，
+或者先把那个插件处理掉。
+
+**装完看不到 Tabbit**：没重启 DSH，或者没刷新浏览器页面。两样都做一遍。
+
+**报 `ERESOLVE` 版本冲突**：你的 DSH 版本不在支持范围内，见[支持的 DSH 版本](#支持的-dsh-版本)。
 
 ### 代理
 

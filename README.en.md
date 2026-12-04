@@ -82,20 +82,86 @@ You do not need to wait for the marketplace. The plugin is installable the momen
 repository is public. The marketplace is only an index; it hosts nothing, and installs
 still pull from GitHub or npm.
 
+There are four ways to install it, ordered by convenience. The first is recommended and
+needs no command line.
+
+### Option 1: a few clicks in the UI (recommended)
+
+In DSH, open **Plugins** in the sidebar, click **Add plugin** in the top right, and paste:
+
+```
+github:dx2020z/dsh-connect-tabbit
+```
+
+Then click **Install**. pnpm's output streams while it runs, and you are offered
+**Enable now** when it finishes.
+
+This route means no command to remember and no profile name to look up, and any failure is
+reported right there in the UI. Restart DSH afterwards, see "After installing" below.
+
+### Option 2: command line, from GitHub
+
+If you prefer a terminal:
+
 ```bash
 dsh plugin --profile desktop add github:dx2020z/dsh-connect-tabbit
 ```
 
 Replace `desktop` with your own profile name; on a single-profile desktop install it is
-usually `desktop`.
+usually `desktop`. For the Web build it is `web`, and for a TUI setup whatever that profile
+is called.
 
-If it ever lands on npm the command is shorter:
-`dsh plugin --profile desktop add dsh-connect-tabbit`. For your own edits, use the
-`link:<absolute path to the plugin directory>` form; changes take effect immediately.
+### Option 3: from npm (available after the first publish)
 
-Restart the DSH process afterwards, otherwise the provider does not appear. This plugin has
-no install scripts, so pnpm's build approval should not appear; if it does, read what it
-wants to run before agreeing.
+```bash
+dsh plugin --profile desktop add dsh-connect-tabbit
+```
+
+The shortest command, but it needs the package to be on npm first. **It is not published
+yet**, so this route does not work today. I will say so in
+[Releases](https://github.com/dx2020z/dsh-connect-tabbit/releases) when it does.
+
+### Option 4: from source
+
+If you want to read the code or change it:
+
+```bash
+git clone https://github.com/dx2020z/dsh-connect-tabbit.git
+cd dsh-connect-tabbit
+dsh plugin --profile desktop add link:<absolute path to the cloned directory>
+```
+
+`link:` creates a symlink, so source edits take effect after a DSH restart without
+reinstalling. Good for tinkering.
+
+You can also use **Code → Download ZIP** on the GitHub page and install the extracted
+directory with the same `link:` command.
+
+### After installing
+
+**You must restart the DSH process** before the Tabbit channel shows up in the model picker.
+
+This plugin has no install scripts, so pnpm's build approval should not appear. If it does,
+read what it wants to run before agreeing. It is usually a pending approval left by a
+different plugin in the same profile, not this one.
+
+If the entry is still missing afterwards, see
+[Using it → Where the settings page is](#where-the-settings-page-is).
+
+### If the install fails
+
+**`Cannot access GitHub`, or a timeout**: the network cannot reach GitHub. DSH offers to
+switch to a mainland China mirror; alternatively, use a proxy and retry.
+
+**`ERR_PNPM_IGNORED_BUILDS`**: almost always a pending build script left by a *different*
+plugin in the profile. pnpm re-validates the whole dependency tree on every `add`. Approve
+those scripts on the Plugins page, or deal with that plugin first.
+
+**Installed but no Tabbit anywhere**: DSH was not restarted, or the browser page was not
+reloaded. Do both.
+
+**`ERESOLVE` version conflict**: your DSH version is outside the supported range; see
+[Supported DSH versions](#supported-dsh-versions).
 
 ### Proxy
 
