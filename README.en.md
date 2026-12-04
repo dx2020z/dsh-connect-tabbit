@@ -549,8 +549,6 @@ node scripts/selftest-tier.mjs         # membership tiers and availability
 | [Permissions & memory](docs/permissions-memory-context.md) | What Tabbit can and cannot do here |
 | [Local capabilities](docs/local-capabilities.md) | Why Tabbit's native local features are unusable |
 | [Reasoning & memory](docs/reasoning-and-memory.md) | Reasoning blocks, memory retention |
-| [Bug-fix log](docs/bugfix-2026-12-03.md) | Three real bugs and their root causes |
-| [Ecosystem research](docs/ecosystem-research.md) | How sibling plugins are built and maintained |
 | [Publishing guide](docs/PUBLISHING.md) | From local source to a one-command install: GitHub, Release, npm, market submission |
 
 ---
@@ -601,8 +599,7 @@ When opening an issue, include:
 
 I am an individual developer. I built this mainly to **learn two things**: how DSH's plugin layer
 (`LlmAdapter`) works, and what it actually takes to reverse-engineer an undocumented private API — from
-capturing traffic and verifying the signature to stitching SSE events back into a coherent answer. The whole
-process is written up in [docs/](docs/).
+capturing traffic and verifying the signature to stitching SSE events back into a coherent answer.
 
 So, up front:
 

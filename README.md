@@ -577,8 +577,6 @@ node scripts/selftest-account-safety.mjs    # 账号去重与单账号限流策�
 | [权限、记忆与上下文](docs/permissions-memory-context.md) | 插件里 Tabbit 到底有什么权限 |
 | [本地能力](docs/local-capabilities.md) | 官方本地能力为什么用不上、插件怎么补 |
 | [思考链与记忆](docs/reasoning-and-memory.md) | reasoning 块、记忆保留策略 |
-| [三个真实 Bug 的修复记录](docs/bugfix-2026-12-03.md) | 踩坑史（含成因） |
-| [反代插件生态调研](docs/ecosystem-research.md) | 同类插件的架构与更新史分析 |
 | [发布指南](docs/PUBLISHING.md) | 从本机源码到别人一条命令装上：GitHub、Release、npm、插件市场投稿 |
 
 ---
@@ -627,8 +625,7 @@ node scripts/selftest-account-safety.mjs    # 账号去重与单账号限流策�
 ## 关于这个项目
 
 作者是个人开发者，做这个插件主要是为了**学两件事**：DSH 的插件机制（`LlmAdapter` 那一层接口），
-以及把一个没有文档的私有接口完整逆出来要怎么做——从抓包、验签到把 SSE 事件拼回正常回答，
-过程都写在 [docs/](docs/) 里了。
+以及把一个没有文档的私有接口完整逆出来要怎么做——从抓包、验签到把 SSE 事件拼回正常回答。
 
 所以先说清楚几件事：
 

@@ -9,9 +9,9 @@
 
 ---
 
-## 一、先纠正一个我自己的错误认知
+## 一、记忆到底在哪
 
-**我原以为 DSH 的记忆在 system prompt 的 `# Memory` 段里**，所以第一版 `slimSystemPrompt` 会把 `# Memory` 剔除。
+**DSH 的记忆不在 system prompt 的 `# Memory` 段里**——早期一版按那个假设把 `# Memory` 剔除了，属于判断错误。
 
 查会话归档后发现：**DSH 的记忆不是 system，是独立的 user 消息**。
 
