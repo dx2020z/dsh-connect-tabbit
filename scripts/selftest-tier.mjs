@@ -60,9 +60,14 @@ const fakeView = {
   }),
 };
 const blocked = fakeView.models.filter(m => !m.available);
-console.log(`  过期后不可用模型: ${blocked.length} 个`);
+const premiumCount = view.models.filter(m => m.access === 'premium_only').length;
+console.log(`  过期后不可用模型: ${blocked.length} 个（premium_only 共 ${premiumCount} 个）`);
 console.log(`  示例提示: ${blocked[0]?.id} -> "${blocked[0]?.reason}"`);
-blocked.length === 16 ? ok('过期后 16 个 premium 模型被标注不可用') : bad('过期逻辑', `${blocked.length} 个`);
+// 不写死数量：Tabbit 上新/下线模型会让硬编码的断言变成假失败。
+// 真正要保证的是「所有 premium_only 都被标注不可用，且没有别的被误伤」。
+blocked.length === premiumCount && premiumCount > 0
+  ? ok(`过期后全部 ${premiumCount} 个 premium 模型被标注不可用`)
+  : bad('过期逻辑', `标注 ${blocked.length} 个，premium_only 实际 ${premiumCount} 个`);
 blocked[0]?.reason?.includes('到期') ? ok('提示文案包含到期原因') : bad('提示', '无原因');
 
 console.log('\n=== 5. 免费模型不受会员影响 ===');

@@ -65,6 +65,17 @@ The `Default` model **does not consume your Tabbit quota** (measured: 5 consecut
 
 **What it does not solve**: agent tasks that need local file access, command execution, or browser control.
 
+### No Tabbit account yet?
+
+This plugin does not supply an account — it uses **your own** Tabbit sign-in. If you have not
+signed up, you can use the author's invite link: Tabbit grants **3 days of Pro membership**
+after you complete one conversation on desktop (both sides get the reward).
+
+**<https://web.tabbit.ai/activity/invite/E04F4092>**
+
+> The link points at international Tabbit (the one this plugin connects to by default). Skip it
+> if you already have an account — it does not affect the plugin.
+
 ---
 
 ## Features
