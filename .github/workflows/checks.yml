@@ -36,3 +36,8 @@ jobs:
       # 加在 CI 而不只是本地，是因为"记得跑"这件事靠不住。
       - name: Credential scan
         run: node scripts/check-secrets.mjs
+
+      # 这个仓库是给别人装插件用的，不该出现作者的排查过程、竞品评价、复盘笔记。
+      # 已发生过一次（4 篇过程文档被推到公开仓库），所以机械化拦住。
+      - name: Public-boundary scan
+        run: node scripts/check-public-boundary.mjs
