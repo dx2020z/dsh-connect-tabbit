@@ -42,6 +42,11 @@
 
 发布前修复的问题（完整成因见 [docs/bugfix-2026-12-03.md](docs/bugfix-2026-12-03.md)）：
 
+- **设置页的 HTTP 接口可被陌生网页调用** → 路由没有跨源校验，也不检查请求方法。
+  你在浏览器里打开的任何网页都能 `fetch` 到 `http://127.0.0.1:<port>/api/tabbit-connect/remove`，
+  用 `Content-Type: text/plain` 发 POST 还能绕过 CORS 预检，从而删账号、切换接口域名。
+  现在加了两道闸：跨源一律 403（`sec-fetch-site` + `Origin`/`Host` 比对），
+  有副作用的端点只收 POST（GET 返回 405）
 - **装完没有设置入口** → 后端只注册了 `/api/tabbit-connect/*` 路由，没有任何界面，
   使用者无法导入账号、切号或查看额度。补上浏览器半 `lib/client.js`，
   注册 `settings.section` + `settings.section.icon`，入口在 **设置 → Tabbit**

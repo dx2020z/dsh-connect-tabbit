@@ -110,6 +110,13 @@ async function callRoute(pathname, init = {}) {
   const req = {
     method: init.method ?? 'GET',
     url: pathname,
+    // 同源请求：默认不带 Origin、带 sec-fetch-site: same-origin，
+    // 这正是 DSH 自己页面里 fetch 的样子。
+    headers: {
+      host: '127.0.0.1:3124',
+      'sec-fetch-site': 'same-origin',
+      ...(init.headers ?? {}),
+    },
     async *[Symbol.asyncIterator]() {
       if (bodyText) yield Buffer.from(bodyText);
     },
@@ -177,6 +184,43 @@ cases.push(
 
     const stateAfterShow = await callRoute('/api/tabbit-connect/state');
     assert.equal(stateAfterShow.json.hiddenCount, hiddenAfterHide - 1, '显示回来后计数没恢复');
+  })(),
+);
+
+// 跨源防护
+cases.push(
+  (async () => {
+    const crossSite = await callRoute('/api/tabbit-connect/remove', {
+      method: 'POST',
+      headers: { 'sec-fetch-site': 'cross-site' },
+      body: JSON.stringify({ id: 'acc_x' }),
+    });
+    check('跨源请求被拒绝（陌生网页不能删账号）', () => {
+      assert.equal(crossSite.status, 403);
+    });
+
+    const wrongOrigin = await callRoute('/api/tabbit-connect/set-host', {
+      method: 'POST',
+      headers: { origin: 'https://evil.example', 'sec-fetch-site': 'same-origin' },
+      body: JSON.stringify({ host: 'evil.example' }),
+    });
+    check('Origin 与 Host 不一致时被拒绝', () => {
+      assert.equal(wrongOrigin.status, 403);
+    });
+
+    const getMutation = await callRoute('/api/tabbit-connect/remove');
+    check('有副作用的端点拒绝 GET（405）', () => {
+      assert.equal(getMutation.status, 405);
+    });
+
+    const sameOriginMutation = await callRoute('/api/tabbit-connect/set-host', {
+      method: 'POST',
+      headers: { origin: 'http://127.0.0.1:3124' },
+      body: JSON.stringify({ host: 'web.tabbit.ai' }),
+    });
+    check('同源 POST 正常放行', () => {
+      assert.equal(sameOriginMutation.status, 200);
+    });
   })(),
 );
 
