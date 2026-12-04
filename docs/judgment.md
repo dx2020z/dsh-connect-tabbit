@@ -147,7 +147,7 @@ no safe compaction range can reduce context below threshold
 
 | | Tabbit 反代（本插件） | agy 路线 |
 |---|---|---|
-| 拿到的模型 | Tabbit 的 34 个（含旗舰） | agy 自己的（Gemini 系） |
+| 拿到的模型 | Tabbit 的 35 个（含旗舰） | agy 自己的（Gemini 系） |
 | 风险 | 中（协议逆向） | 低（官方 CLI） |
 | 需要什么 | Tabbit 账号 + 梯子 | 装 agy CLI + 登录 |
 | 能否干活 | ❌ | ✅（它有工具） |

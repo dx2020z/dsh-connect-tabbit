@@ -216,7 +216,7 @@ Tabbit Browser's built-in models into DeepSeek Harness as a model provider.
 
 - Imports the local Tabbit sign-in (CDP, offline DPAPI decrypt on Windows, or a pasted cookie)
 - Keeps several accounts in a pool with automatic failover when one is rate-limited or expired
-- Registers 34 models; the free `Default` model costs no quota and serves as a fallback
+- Registers 35 models; the free `Default` model costs no quota and serves as a fallback
 - Ships a settings page (Settings → Tabbit) for accounts and quota, per-model visibility,
   which context is sent, and a user-defined instruction
 

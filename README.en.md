@@ -46,18 +46,44 @@
 
 ## Where to find it after install
 
-**Settings → Tabbit.** That is the plugin's own page: import an account, read quota, switch accounts, and
-refresh the model catalog all live there.
+**Settings → Tabbit.** That is the plugin's own page.
 
 You must **restart DSH** for it to appear — the plugin ships a browser half (`dsh.client`), and those modules
 load only at process start. If the entry is missing, see
 [Can't find the settings page](#cant-find-the-settings-page).
 
+### What the settings page contains
+
+| Section | What you can do |
+|---|---|
+| **Notices** | Whether a proxy is required, which edition you are on — read these first; most "it won't connect" cases are here |
+| **Environment** | Whether Tabbit is installed, which profile is signed in, what to do next |
+| **Accounts** | **Import from Tabbit** / **paste a cookie** / **sign in to another account in a new window** / **verify all accounts**; each account shows **whether its credential is valid** (with a timestamp), **used and remaining quota**, membership, expiry; switch / disable / remove |
+| **Model catalog** | Every model (currently 35) with a checkbox each — unchecked ones stay out of the DSH picker. One click hides every membership-only model |
+| **API host** | International `web.tabbit.ai` (verified) / domestic `web.tabbit.com` (unverified) / custom |
+| **What gets sent to Tabbit** | Memory / system prompt / history / `@`-file contents, each switchable |
+| **Custom instruction** | Empty means nothing is injected. Anything here is sent first on every request, even with everything above switched off |
+
+**About "sign in to another account in a new window"**: Tabbit itself has no account switcher — you can only
+sign out and sign in again, and signing out makes the server **revoke** that account's credential. This button
+opens a separate Tabbit window (its own profile, your current one untouched) so you can sign in to another
+account. **No "sign out" is involved**, so existing accounts are never invalidated.
+
+### A typical use: a clean channel with no memory
+
+If you want DSH to keep its memory and rules, but **not send them to Tabbit**:
+
+1. Under "What gets sent to Tabbit", switch off **Memory**, **Conversation history** and **System prompt**
+2. Put your own persona in **Custom instruction**, e.g. "You are a terse assistant. At most three sentences."
+3. Tabbit now sees only your question plus that instruction — none of DSH's memory or rules
+
+The reverse also works: leave all four on (the default) and it behaves like any other model in DSH.
+
 ---
 
 ## What it does
 
-DSH's model picker gains a **Tabbit** provider with 34 models.
+DSH's model picker gains a **Tabbit** provider with 35 models.
 
 The `Default` model **does not consume your Tabbit quota** (measured: 5 consecutive calls, quota percentage unchanged), making it a long-term free fallback.
 
@@ -90,6 +116,12 @@ after you complete one conversation on desktop (both sides get the reward).
 | Quota query | ✅ | Used %, membership level, expiry date |
 | Model catalog sync | ✅ | Detects new / deprecating / changed-permission models |
 | One-click sign-in import | ✅ | Reads Tabbit's local profile, DPAPI-encrypted at rest |
+| Isolated login window | ✅ | One browser profile per account — add an account without signing out of the others |
+| Credential check on import | ✅ | Tells you immediately whether the credential is alive or already revoked |
+| Per-model visibility | ✅ | Checkbox per model; unchecked models stay out of the DSH picker |
+| Context injection switches | ✅ | Memory / system prompt / history / `@`-files, each individually switchable |
+| Custom instruction | ✅ | Your own persona or rules, sent first, unaffected by the switches above |
+| API host switch | ✅ | International / domestic / custom; domestic is unverified |
 | Read files you `@`-mention | ✅ | See [File attachments](#file-attachments) |
 | **Tool calling (function calling)** | ❌ | **Not supported**, see below |
 | **Image input** | ❌ | Not supported, replaced with placeholders |
@@ -177,8 +209,7 @@ Replace `desktop` with your own profile name; on a single-profile desktop instal
 
 ### 3. Open the settings page
 
-**Settings → Tabbit.** That is the plugin's own page: import an account, read quota, switch accounts, and
-refresh the model catalog all live there.
+**Settings → Tabbit.** That is the plugin's own page.
 
 You must **restart DSH** after installing — the plugin ships a browser half (`dsh.client`), and those modules
 load only at process start. If the entry is missing, see [Can't find the settings page](#cant-find-the-settings-page).
@@ -206,13 +237,13 @@ A **Tabbit** provider appears in the model picker. **Start with `Default`** — 
 
 ## Models
 
-34 models, three tiers (fetched at runtime, so new models appear automatically):
+35 models at the moment, three tiers (fetched at runtime, so new models appear automatically):
 
 | Tier | Count | Notes |
 |---|---|---|
 | `free_unlimited` | **1** | `Default` — measured zero quota consumption |
 | `free_metered` | 17 | Consumes a little quota; still usable after membership expires |
-| `premium_only` | 16 | Requires a pro/max/ultra membership |
+| `premium_only` | 17 | Requires a pro/max/ultra membership |
 
 **Badges in the model picker**:
 
