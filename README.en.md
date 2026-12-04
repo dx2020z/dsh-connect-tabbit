@@ -1,6 +1,6 @@
 # DSH Connect Tabbit
 
-Connects Tabbit Browser's built-in models to DeepSeek Harness as a separate model provider.
+Connects Tabbit Browser's built-in models to DeepSeek Harness as a separate model channel.
 
 [简体中文](README.md) | English | [Changelog](CHANGELOG.md) | [Docs](#docs)
 
@@ -8,65 +8,79 @@ Connects Tabbit Browser's built-in models to DeepSeek Harness as a separate mode
 <summary>Read this before installing</summary>
 
 This plugin is built by reverse-engineering Tabbit's undocumented API, so **there is a
-risk of your account being banned**. Use a throwaway account. Full terms in the
-[disclaimer](docs/DISCLAIMER.en.md).
+risk of your account being banned**. Use a throwaway account, not one tied to a paid
+subscription or important data. Full terms in the [disclaimer](docs/DISCLAIMER.en.md).
 
 It depends on Tabbit's server-side endpoints, so a Tabbit update can break it or change
-its behaviour. This is not a stable long-term solution. That is the ceiling for this
-kind of plugin.
+its behaviour. This is not a stable long-term solution. That is the ceiling for this kind
+of plugin.
 
 Two hard limits: **no tool calling** (it can chat, but cannot read your files or run
 commands), and **no image input**.
 
 You also **must be able to reach `web.tabbit.ai`**. A direct connection from mainland
 China is blocked by the CDN (403), so an HTTP proxy is required. When the proxy is down,
-both setup and chat fail with errors that look a lot like "the plugin is broken".
+both setup and chat fail with errors that look a lot like "the plugin is broken". Check
+the proxy first; it is usually not the plugin.
+
 </details>
 
 ---
 
-## Where to find it
+## What this is
 
-Settings → **Tabbit** in the left navigation.
+DSH's model picker gains a Tabbit channel with 35 models available right now.
 
-It is its own settings section, sitting alongside General, Models and Plugins. It is
-**not inside the Plugins page, and not in the model picker**. If you cannot see it in
-that navigation column, hard-reload the page first (`Ctrl + Shift + R`). The plugin
-ships a browser half, and restarting without reloading may not be enough.
+`Default` is free and unlimited: five consecutive calls left the quota percentage
+unchanged, so it works as a long-term fallback.
 
-What the page contains, top to bottom:
+It solves this problem: when every other provider is unavailable (quota exhausted,
+membership expired, network blocked), you still have a usable text channel for coding
+help, Q&A, translation, editing and analysis.
 
-- **Two notices**: whether a proxy is required, which edition you are on. Most "it won't
-  connect" cases are answered by these two
-- **Environment**: whether Tabbit is installed, which profile is signed in
-- **Accounts**: import, read quota, switch; each account shows whether its credential is
-  still valid, plus used and remaining quota
-- **Model catalog**: every model with its own checkbox; unchecked ones stay out of the
-  DSH picker
-- **API host**: international, domestic, or custom
-- **What gets sent to Tabbit**: memory / system prompt / conversation history / `@`-files,
-  switchable separately
-- **Custom instruction**: leave it empty and nothing is injected; anything you write is
-  sent at the very front of every request
+It does not solve agent tasks that need local file access, command execution or browser
+control. This channel cannot do those.
 
-The last two blocks on the page (capability limits, where your data goes) are not
-settings. They describe what this channel can and cannot do.
+---
 
-### A common setup
+## Before you start
 
-Some people want DSH to keep its memory and rules while **not** sending them to Tabbit.
-Switch off Memory, Conversation history and System prompt, then put your own persona in
-Custom instruction. Tabbit then sees only your question plus that instruction.
+### What you need
 
-The reverse works too: leave all four on (the default) and it behaves like any other
-model in DSH.
+- DSH `>=0.1.7-rc.1` (upper bound `<0.3.0-0`)
+- Node `>=22.5` (auto-import uses `node:sqlite`)
+- Windows for automatic sign-in import (DPAPI); other platforms can paste a cookie by hand
+- A working HTTP proxy (Tabbit's endpoints are not directly reachable)
+- Tabbit Browser and an account
+
+### No Tabbit account yet
+
+Then you need to register one, otherwise there is no session for the plugin to import.
+
+There is a difference worth spelling out: **registering directly on the site gives you no
+membership**, so you are limited to the free standard model and the 17
+membership-only models stay out of reach.
+
+Registering through an invite link, then completing one conversation on desktop, gives
+**both sides 3 days of Pro**. During those three days all 35 models work, including the
+ones that normally require a paid plan.
+
+The author's invite link: **<https://web.tabbit.ai/activity/invite/E04F4092>**
+
+I measured this myself, and it is the account I use. Going through this link costs you
+nothing extra. Tabbit simply rewards the inviter with a few days of membership. You spend
+the same time registering and both sides end up with a few free days. Skip this section if
+you already have an account.
+
+> The link points at international Tabbit, which is what this plugin connects to by default.
 
 ---
 
 ## Install
 
 You do not need to wait for the marketplace. The plugin is installable the moment the
-repository is public. The marketplace is only an index, it hosts nothing.
+repository is public. The marketplace is only an index; it hosts nothing, and installs
+still pull from GitHub or npm.
 
 ```bash
 dsh plugin --profile desktop add github:dx2020z/dsh-connect-tabbit
@@ -75,26 +89,51 @@ dsh plugin --profile desktop add github:dx2020z/dsh-connect-tabbit
 Replace `desktop` with your own profile name; on a single-profile desktop install it is
 usually `desktop`.
 
-Once published to npm the command is shorter
-(`dsh plugin --profile desktop add dsh-connect-tabbit`), but that waits on a release. For
-your own edits, use the `link:<path>` form.
+If it ever lands on npm the command is shorter:
+`dsh plugin --profile desktop add dsh-connect-tabbit`. For your own edits, use the
+`link:<absolute path to the plugin directory>` form; changes take effect immediately.
 
-Restart the DSH process afterwards, otherwise the provider does not appear. This plugin
-has no install scripts, so pnpm's build approval should not appear; if it does, read what
-it wants to run before agreeing.
+Restart the DSH process afterwards, otherwise the provider does not appear. This plugin has
+no install scripts, so pnpm's build approval should not appear; if it does, read what it
+wants to run before agreeing.
 
-### Requirements
+### Proxy
 
-DSH `>=0.1.7-rc.1`, Node `>=22.5` (auto-import uses `node:sqlite`), Windows for automatic
-sign-in import (other platforms can paste a cookie by hand), a working HTTP proxy, and a
-Tabbit account.
+The default is `127.0.0.1:7897` (Clash Verge's default port), configurable in the settings
+page. The proxy is a hard requirement, not an optimization. Without it nothing works.
 
-The account defaults to international Tabbit, `web.tabbit.ai`. The domestic build
-`web.tabbit.com` can be selected in the settings page, but **it is not verified** — I have
-no domestic account, so all I confirmed is that the endpoint paths and unauthenticated
-responses are identical.
+---
 
-The proxy defaults to `127.0.0.1:7897` (Clash Verge's default port) and is configurable.
+## Using it
+
+### Where the settings page is
+
+Settings panel → **Tabbit** in the left navigation.
+
+It is its own settings section, sitting alongside General, Models and Plugins. It is **not
+inside the Plugins page, and not in the model picker**. If you cannot see it in that
+navigation column, hard-reload the page first (`Ctrl + Shift + R`). The plugin ships a
+browser half, and restarting without reloading may not be enough.
+
+### What is on that page
+
+Top to bottom, roughly:
+
+- Two notices: whether a proxy is required, which edition you are on. Most "it won't
+  connect" answers live here
+- Environment: whether Tabbit is installed, which profile is signed in, what to do next
+- Accounts: import, read quota, switch; each account shows whether its credential is still
+  valid, plus used and remaining quota
+- Model catalog: every model with its own checkbox; unchecked ones stay out of the DSH
+  picker, one click hides all membership-only models
+- API host: international, domestic, or custom
+- What gets sent to Tabbit: memory / system prompt / conversation history / `@`-files,
+  switchable separately
+- Custom instruction: leave it empty and nothing is injected; anything you write is sent at
+  the very front of every request
+
+The last two blocks (capability limits, where your data goes) are not settings. They
+describe where this channel's boundaries are.
 
 ### Importing an account
 
@@ -102,60 +141,79 @@ Click "Import from Tabbit". It tries two routes automatically: CDP if Tabbit is 
 with a debugging port, or offline decryption via Windows DPAPI if Tabbit is fully closed.
 Manual cookie pasting is the fallback.
 
-Cookies are stored encrypted at `~/.dsh/tabbit-connect.json`, never in plain text.
+Cookies are stored encrypted at `~/.dsh/tabbit-connect.json`, never in plain text. The
+import also asks the server once whether the credential is actually still valid, so you
+never end up believing an import succeeded when the ticket was already dead.
 
-Tabbit has to be fully closed for the offline path because Chromium-family browsers hold
-an exclusive lock on the cookie database, so even a shared read fails while it is running.
+Tabbit has to be fully closed for the offline path because Chromium-family browsers hold an
+exclusive lock on the cookie database, so even a shared read fails while it is running.
 
-**To add a second account**, click "Sign in to another account in a new window". It opens
-a separate Tabbit window with its own profile, leaving the one you are using untouched.
+### Adding a second account
 
-That button exists for a specific reason. Tabbit has no account switcher: you can only
-sign out and sign back in, and signing out makes the server **revoke** that account's
-credential. So adding one account used to kill the previous one. Separate profiles each
-keep their own sign-in, nothing is ever signed out, and multiple accounts stay valid at
-the same time.
+Click "Sign in to another account in a new window". It opens a separate Tabbit window with
+its own profile, leaving the one you are using untouched.
+
+That button exists for a specific reason. Tabbit has no account switcher: you can only sign
+out and sign back in, and signing out makes the server **revoke** that account's credential.
+So adding one account used to kill the previous one. Separate profiles each keep their own
+sign-in, nothing is ever signed out, and multiple accounts stay valid at the same time.
+
+### A common setup
+
+Some people want DSH to keep its memory and rules while **not** sending them to Tabbit.
+Switch off Memory, Conversation history and System prompt, then put your own persona in
+Custom instruction. Tabbit then sees only your question plus that instruction, and none of
+DSH's memory gets through.
+
+The reverse works too: leave all four on (the default) and it behaves like any other model
+in DSH.
 
 ---
 
 ## Models
 
-Currently 35. `Default` is free and unlimited (measured: five consecutive calls, quota
-percentage unchanged). The rest are either metered or membership-only. The catalog is
-fetched from Tabbit at runtime, so new models show up automatically.
+35 at the moment, in three tiers: one free unlimited (`Default`), 17 metered, 17
+membership-only. The catalog is fetched from Tabbit at runtime, so new models appear
+automatically without waiting for a plugin update.
 
-The picker labels models that are free, new, retiring soon, or membership-only.
+The picker labels each model as free, new, retiring soon, or membership-only. There is one
+more check: if the model you picked is not usable by the current account (expired
+membership, for example), the plugin says so directly instead of letting you silently
+receive an answer from a different model.
 
-One thing worth knowing: Tabbit's server **does not error on an unavailable model — it
-silently answers with a different one**. Passing a non-existent model name returned a
-Gemini answer with no warning at all. So the plugin checks first: if you pick a
-membership model your account cannot use, it fails with a clear reason instead of letting
+On reasoning: some models emit their thinking, which the plugin presents as expandable
+reasoning blocks. `Default` and `GPT-6.2 Astra` emit none. That is decided upstream, the
+plugin cannot invent it. See [reasoning and memory](docs/reasoning-and-memory.md).
+
+One trap worth calling out separately: Tabbit's server **does not error on an unavailable
+model, it silently answers with a different one**. Passing a non-existent model name
+returned a Gemini answer with no warning. So the plugin blocks first, rather than letting
 you believe you are talking to Claude when you are not.
-
-Some models emit reasoning, which the plugin presents as expandable reasoning blocks.
-`Default` and `GPT-6.2 Astra` emit none. That is decided upstream, the plugin cannot
-invent it.
 
 ---
 
 ## What it cannot do
 
-**No tool calling.** Tabbit is not a bare model API, it is a product with its own agent.
+**No tool calling.** Tabbit is not a bare model API; it is a product with its own agent.
 Anything involving reading files, running commands or searching makes it dispatch its own
-sub-agent and return an empty body; instructing it to emit a tool protocol gets an
-explicit refusal ("not a valid authorization or execution mechanism, I did not follow
-it"). I tried seven workarounds, all failed. So the plugin declares no tool support and
-raises a clear error on an empty body rather than pretending it answered.
+sub-agent and return an empty body. Instructing it to emit a tool protocol gets an explicit
+refusal ("not a valid authorization or execution mechanism, I did not follow it"). I tried
+seven workarounds; all failed.
+
+So the plugin declares no tool support, and raises a clear error on an empty body rather
+than pretending it answered. This channel suits chatting, coding help, Q&A, translation and
+analysis; it does not suit tasks that need to touch your machine.
 
 **It cannot see files on your computer.** The model runs in the cloud. Uploading a file in
 Tabbit's web UI sends it to their servers; here, the request is text we assemble locally.
 
-The one exception is a file you explicitly `@`-mention — the plugin reads it and sends the
-contents. That content is uploaded as well, so turn the feature off for anything sensitive.
+The one exception is a file you explicitly `@`-mention: the plugin reads it and sends the
+contents. That content is uploaded as well, so turn the feature off in settings for
+anything sensitive.
 
-**Context is about 19 KB.** Tabbit's request body caps at roughly 20,000 bytes, which is
-around 6,300 Chinese characters or 19,000 English ones. Anything longer is truncated, so
-long conversations forget. Truncation preserves your question and the memory first and
+**Context is about 19 KB.** Tabbit's request body caps at roughly 20,000 bytes, around
+6,300 Chinese characters or 19,000 English ones. Anything longer is truncated, so long
+conversations forget. Truncation preserves your question and the memory first and
 sacrifices the middle of the history. See [context capacity](docs/capacity-and-switching.md).
 
 ---
@@ -171,11 +229,78 @@ account a rate limit also switches first, because limits are per account and the
 is usually idle; with a single account it retries in place instead.
 
 On concurrency, Tabbit limits how many requests are in flight, not how fast you send them.
-Three at once is fine, five loses two. So the plugin caps at two by default and queues the
-rest rather than failing them. Answers that take a few extra seconds are normal — that is
-the queue. Only past 40 seconds is it probably stuck.
+Three at once is fine; five loses two. So the plugin caps at two by default and queues the
+rest rather than failing them. Answers taking a few extra seconds is normal. That is the
+queue. Only past 40 seconds is it probably stuck.
 
 Details in [concurrency](docs/concurrency-and-onboarding.md).
+
+---
+
+## Supported DSH versions
+
+Declared range `>=0.1.7-rc.1`, upper bound `<0.3.0-0`, verified against `0.2.2-rc.5`.
+
+The range is enumerated per minor line rather than written as one broad interval. The
+reason: prerelease semver rules are strict, and `>=0.1.7-rc.1 <0.3.0-0` evaluates to false
+for `0.2.2-rc.5`, which means users hit a dependency-resolution error on install. I add a
+new branch whenever DSH ships a new minor.
+
+---
+
+## Configuration
+
+Change these in DSH → Settings → Plugins → DSH Connect Tabbit. The ones you are likely to
+touch:
+
+`proxyHost` and `proxyPort` are the proxy address and port, defaulting to `127.0.0.1:7897`.
+`strategy` is the account-selection strategy, default `sticky`. `defaultModel` defaults to
+`Default`. `maxConcurrentRequests` caps concurrency at 2. `rateLimitRetries` defaults to 3.
+`timeoutSeconds` is the per-request timeout, default 300. `readFileAttachments` controls
+whether `@`-mentioned files are read, on by default.
+
+There is also `contextWindowTokens`, default `200000`, and **you should not lower it**.
+DSH's compaction threshold is
+`min(contextWindow × 0.8, contextWindow − maxTokens − 65536)`. A window that is too small
+makes the result negative, so every request triggers compaction and then fails. The plugin
+has a guard that clamps it, but if you edited the config yourself, restoring the default is
+the fix.
+
+Full configuration notes are in [context capacity](docs/capacity-and-switching.md).
+
+---
+
+## FAQ
+
+Cannot find the Tabbit settings page: hard-reload first (`Ctrl + Shift + R`), confirm you
+restarted DSH, confirm the plugin is enabled. If all three are true and it is still
+missing, open the Plugins page and look for the `dsh-connect-tabbit` card; the same panel
+is mounted there.
+
+No Tabbit channel in the model picker: check the plugin is enabled, restart DSH, and look
+at the plugin log for errors.
+
+"No Tabbit account imported yet": open Settings → Tabbit and click "Import from Tabbit".
+
+"Sign-in expired" or `LOGIN_INVALIDATED`: you signed out in Tabbit Browser, or the cookie
+was rotated. Sign in again, then re-import from the settings page. If you have several
+accounts, just switch to one that still works.
+
+"Tabbit was not started with a debugging port": launch Tabbit with a debugging port, or
+more simply, fully close Tabbit and use the offline decrypt path, which does not need one.
+
+"Tabbit returned an empty body": the most common failure shape; the plugin includes a
+diagnosis. Usually Tabbit decided this request needed its own agent to do the work. Rephrase
+or try another model.
+
+"No safe compaction range": do not lower `contextWindowTokens`; restore the default
+`200000`.
+
+Answers get cut off, or it forgets earlier turns: the 19 KB hard limit. Start a new
+conversation, or put the important details in the most recent turns.
+
+macOS / Linux: automatic import is Windows-only (DPAPI). Other platforms can use the manual
+cookie path: copy the full `Cookie` header from the browser dev tools.
 
 ---
 
@@ -184,16 +309,41 @@ Details in [concurrency](docs/concurrency-and-onboarding.md).
 This plugin has no models of its own. All it does is use your sign-in to call the endpoints
 Tabbit already calls, so its usability depends entirely on upstream.
 
-If they change the CDN host, the signature, the request body shape, or the SSE event
-names, I can follow those. If they add a CAPTCHA or shut the entry point, that cannot be
-worked around; you would have to act in the browser, or the plugin is simply dead.
+If they change the CDN host, the signature, the request body shape, or the SSE event names, I
+can follow those. If they add a CAPTCHA or shut the entry point, that cannot be worked
+around: you would have to act in the browser, or the plugin is simply dead.
 
 **When it breaks, check [Issues](https://github.com/dx2020z/dsh-connect-tabbit/issues)
-first** — odds are someone already reported it. If you open a new one, include the exact
+first**. Odds are someone already reported it. If you open a new one, include the exact
 error, which model, your Tabbit version and the plugin version.
 
-My commitment is simple: I keep up with it while it is fixable, and when it is not I will
-mark it "broken" at the top of this README instead of leaving people to waste an evening.
+My commitment is simple: I keep up with it while it is fixable, and when it is not I mark it
+"broken" at the top of this README instead of leaving people to waste an evening.
+
+---
+
+## What is planned next
+
+This plugin keeps being worked on. Things already verified as doable and queued:
+
+Short term: get around the context limit by uploading through the official document
+attachment path. Right now history that does not fit in 19 KB is simply dropped; attachments
+would carry the whole history. The technical path is mapped out. What remains is
+implementation and verification.
+
+Medium term: re-test tool calling. I tried seven variations earlier and all failed, but that
+batch was designed wrong: I left `agent_mode` on, which means letting Tabbit execute the
+tools itself, so of course it intercepted them. Two sibling projects do the opposite:
+explicitly disable the built-in agent and have the model emit calls through a text
+protocol, and they claim it works. Worth redoing properly; if it holds, this channel gains
+a whole new capability.
+
+Long term: catalog, quota and concurrency tracking upstream adjustments. There is no finish
+line for this kind of plugin. Upstream moves and it has to move with it.
+
+Ideas and bug reports are welcome any time. This project will keep being maintained; there
+is no "author walked away and the plugin rotted" scenario here. If that day ever comes I
+will say so explicitly.
 
 ---
 
@@ -201,7 +351,8 @@ mark it "broken" at the top of this README instead of leaving people to waste an
 
 - [Disclaimer](docs/DISCLAIMER.en.md): account risk, protocol fragility, liability.
   **Read before installing**
-- [Context capacity](docs/capacity-and-switching.md): where the 19 KB limit comes from
+- [Context capacity](docs/capacity-and-switching.md): where the 19 KB limit comes from, and
+  the compaction threshold
 - [Concurrency](docs/concurrency-and-onboarding.md): measured limits, retries, onboarding
 - [Permissions and memory](docs/permissions-memory-context.md): what Tabbit can touch here
 - [Local capabilities](docs/local-capabilities.md): why Tabbit's native local features are
@@ -214,15 +365,15 @@ mark it "broken" at the top of this README instead of leaving people to waste an
 ## Community
 
 Install problems, breakage, upstream changes, feature requests are all welcome. When
-reporting a bug, please describe the symptom concretely; "it doesn't work" does not tell
-me whether it failed to install or failed to answer.
+reporting a bug, describe the symptom concretely. "It doesn't work" does not tell me whether
+it failed to install or failed to answer.
 
 WeChat group (the QR is generated by WeChat, valid 7 days, expiry printed on the image):
 
 <img src="assets/community-qr.png" width="240" alt="Community group QR code">
 
-If the code has expired or the group is full, add me on WeChat and I will pull you in.
-The personal code does not expire.
+If the code has expired or the group is full, add me on WeChat and I will pull you in. The
+personal code does not expire, so that entry point stays valid.
 
 <img src="assets/wechat-qr.png" width="180" alt="Author WeChat QR code">
 
@@ -238,22 +389,24 @@ I have a day job, so replies may take a day or two, but I read every issue.
 I am an individual developer. I built this mainly to learn two things: how DSH's plugin
 layer works, and what it actually takes to reverse-engineer an undocumented private API.
 
+Most of what I work on is DSH tooling and skills; this plugin is one piece of it. If you
+find it useful, a star is enough. Not for vanity. It tells me someone is still using it,
+which is what keeps me working on it. A bug report is worth more than a star.
+
 It is free and stays free. No paid tier, no pro features, no sponsorship unlock. No
-commercial customization, no reselling accounts, no billing circumvented. What you get is
+commercial customization, no reselling accounts, no billing circumvented: what you get is
 the quota you already had, and a free account does not gain paid access.
 
 Please do not repackage and sell it, or bundle it into a paid "AI toolbox".
 
-For personal study and research only. If you use it to violate Tabbit's or DeepSeek's
-terms, that is on you.
-
-A star is nice; a bug report is better.
+For personal study and research only. If you use it to violate Tabbit's or DeepSeek's terms,
+that is on you.
 
 ### Its limitations
 
-No tool calling: a protocol limit, not an unfinished feature. About 19 KB of context,
-set by the upstream request body. Any upstream change may break it. Automatic import is
-only verified on Windows. The tests cover the traps I hit, not every trap you will hit.
+No tool calling: a protocol limit, not an unfinished feature. About 19 KB of context, set by
+the upstream request body. Any upstream change may break it. Automatic import is only
+verified on Windows. The tests cover the traps I hit, not every trap you will hit.
 
 ---
 
