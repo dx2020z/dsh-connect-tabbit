@@ -2,6 +2,91 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.2.0] - 2026-12-09
+
+### 新增
+
+- **账号窗口开关**：设置页每个账号多两个按钮「浏览器里打开 / 关闭窗口」，
+  用该账号自己的 profile 打开一个独立的 Tabbit 窗口。DSH 退出时自动关闭，
+  并清掉残余进程（实测：打开后有可见窗口；关窗后该 profile 进程数为 0）
+- **本轮过程可见**：回复前会说明这一轮实际发生了什么——分了几段、每段调了什么工具、
+  联网搜索了几次。Tabbit 是 agent 产品，遇到要查资料的问题会在一次请求里反复
+  「思考 → 联网搜索 → 再思考」，这些过程通过 API 原本完全看不到，
+  用户只能看到一个凭空出现的答案
+- **账号名可编辑**：多账号时默认 label 是 userId 前缀（形如「账号 `<前 8 位>`」），
+  根本认不出是哪个号
+
+### 修复
+
+- **`tool_started` 读错字段**：代码读 `payload.tool_name`，而真实帧里没有这个字段
+  （实测值为 `undefined`），工具名实际在 `payload.tool_call_name` 与
+  `payload.chunk_payload.tool_call_name`。写错时该分支是死代码——永远拿不到工具名
+  却也不报错，表现为「联网搜索 N 次」静默消失
+- **同一工具调用被重复计数**：同一个调用会从 `message_tool_calls`
+  （`tool_calls[].id`）和 `tool_started`（`tool_call_id`）两条路各上报一次，
+  两者 id 相同（实测 `call_14f4d078…`）。简单按 id 去重不够——无名帧与有 id 帧
+  到达顺序颠倒时会重复计数或误吞。现在改为「id 与无名帧互相配对」，两种顺序都算对
+- **出错轮次丢失过程信息**：原先只在 `run_completed` 时收尾，`run_error` 与超时
+  两条路径都不收尾，导致 trace 为空。而**恰恰是出问题的那一轮**，
+  「它查了什么」最有用。现在三条路径都会收尾
+
+### 测试
+
+- 新增 `scripts/selftest-trace-capture.mjs`（14 条）。它**直接 import 生产代码**的
+  `createTraceCollector`，而不是在测试里复制一份逻辑。
+  上一版就是复制品：把生产代码改回 bug 后测试仍然全绿，等于没有回归保护
+- trace 采集逻辑抽成 `createTraceCollector` + `consumeEvent`，
+  让「从帧到采集器」的字段映射也留在生产代码里（字段名正是出过 bug 的地方）
+- 新增 `selftest-browser-window.mjs`、`selftest-trace.mjs`、
+  `selftest-meta-detect.mjs`、`_account.mjs`
+
+### 开发工具
+
+- `scripts/check-peer-range.cjs` 不再依赖 `semver` 包：改为内置极简实现
+  （含 `^` / `~` 展开），并先用 **26 条**已知答案自检比较器，再拿去校验。
+  原来 `semver` 缺失时它 exit 2「验证没有执行」，而 PUBLISHING.md 把这一步
+  当作 DSH 升级时唯一的范围校验——一个跑不起来的校验等于没有校验
+- `scripts/check-repo.mjs` 新增一条检查：**被 import 的本地模块必须已被 git 跟踪**。
+  原来它用 `exists()` 只看磁盘，于是「`lib/index.js` import 了一个还没 `git add`
+  的新文件」这种状态本地全绿、`npm pack` 也正常，但别人用
+  `dsh plugin add github:` 装会直接 `ERR_MODULE_NOT_FOUND`（ESM 链接阶段失败，
+  `apply()` 不执行，插件整个不生效）。2026-12-09 真实出现过，靠人工才发现
+- `scripts/check-secrets.mjs` 现在**同时扫描未跟踪的新文件**。原来只扫
+  `git ls-files`，于是「刚写进工作区还没提交」的文件完全不在扫描范围内——
+  而发布前正在写的新文件恰恰最容易带着不该公开的内容
+- `scripts/check-public-boundary.mjs` 同样补上了未跟踪文件。
+  `check-secrets` 修了而这条没跟上，等于同一类漏网换个检查还会漏
+- `scripts/check-secrets.mjs` 新增「真实 userId 前缀」规则（`账号 <8位hex>`）
+
+### 死代码清理
+
+- **`meta-detect` 此前是死代码**：`lib/meta-detect.js` 配了 13 条测试、进了 npm 包，
+  但 `lib/index.js` 从未引用它，运行时一次都不会执行。现在接进输出路径：
+  当回答里出现「上下文被省略」「我不是那个 agent」这类**提示词腔**时，
+  在 reasoning 块里如实提示一句。
+  顺带修了一个会暴露给用户的显示问题——`soundsMeta` 返回的是正则对象，
+  直接插进文案会渲染成 `/上下文\s*(被|...)/` 这种机器码，现改为只判断命中与否
+
+### 文档
+
+- README 补「关掉开关之后，Tabbit 仍然记得你」：四个开关管的是**插件往外发什么**，
+  不是 **Tabbit 记得什么**。关掉后 Tabbit 账号自己的记忆与个性化照旧生效，
+  因为那些存在账号里，每次请求由它自己带上
+- README 里的真实姓名换成 `dx2020z`
+
+### 移除
+
+- `chat()` 的 `onEvent` 回调参数。它从未接上任何调用方（全仓库零处传入），
+  而它想提供的「进度提示」现在由 trace 以更可靠、且有测试覆盖的方式给出。
+  留着会让后来人以为进度提示已经实现
+
+### 已知未处理
+
+- **git 历史里仍有真实姓名**：`Copyright (c) 2026 <姓名>` 这句曾出现在 README，
+  已从工作区与后续版本移除，但历史提交 `5b8249d` / `69baf30` / `f3f3c4c` 里还在，
+  且这些提交已在公开仓库的历史中。**修工作区不等于修历史**；
+  清理历史需要 `git filter-repo` 重写并强推，属破坏性操作，未在本版本执行
+
 ## [0.1.0] - 2026-12-03
 
 首个版本。

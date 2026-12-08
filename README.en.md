@@ -234,6 +234,29 @@ DSH's memory gets through.
 The reverse works too: leave all four on (the default) and it behaves like any other model
 in DSH.
 
+### Turning the switches off does not make Tabbit forget you
+
+This is easy to misunderstand. **The four switches control what the plugin sends, not what
+Tabbit remembers.**
+
+Measured: with all four off, the plugin's entire outgoing content was the single word
+"hello", and it still answered "hello, <my name>". The name, persona and preferences you set in
+Tabbit's web UI live **in that account**; every request carries them automatically. The
+plugin can neither see nor control them.
+
+I also tried passing `personalization: false` and similar fields when creating a session —
+the server returns 200 but **it has no effect in practice**, and there is no endpoint I
+could find that turns personalization off.
+
+So the real boundary is:
+
+| Content | With the switches off |
+|---|---|
+| DSH memory, system prompt, conversation history | Not sent |
+| Tabbit's own memory and personalization | **Still applies** |
+
+Clearing the latter means going to Tabbit's web settings. That is account-level.
+
 ---
 
 ## Models
@@ -249,7 +272,30 @@ receive an answer from a different model.
 
 On reasoning: some models emit their thinking, which the plugin presents as expandable
 reasoning blocks. `Default` and `GPT-6.2 Astra` emit none. That is decided upstream, the
-plugin cannot invent it. See [reasoning and memory](docs/reasoning-and-memory.md).
+plugin cannot invent it.
+
+**One request can contain several rounds, though.** Tabbit is an agent product: for a
+question that needs research it loops through think → web search → think → search again
+before producing the final answer. That is visible in the web UI, but over the API only
+the final text comes through complete.
+
+The plugin now reports what actually happened in the round:
+
+```
+This round took 3 segments:
+  segment 1 → web search
+  segment 2 → web search
+  segment 3 → answered directly
+2 web searches in total.
+(Tabbit did these itself; the specific search content is not visible here.)
+```
+
+**What you get**: how many searches, which tools, how many segments.
+**What you do not**: the actual queries and pages fetched — upstream never puts them in
+the event stream. To see the full process, use "Open in browser" and look at that
+account's web UI.
+
+See [reasoning and memory](docs/reasoning-and-memory.md).
 
 One trap worth calling out separately: Tabbit's server **does not error on an unavailable
 model, it silently answers with a different one**. Passing a non-existent model name
@@ -281,6 +327,17 @@ anything sensitive.
 6,300 Chinese characters or 19,000 English ones. Anything longer is truncated, so long
 conversations forget. Truncation preserves your question and the memory first and
 sacrifices the middle of the history. See [context capacity](docs/capacity-and-switching.md).
+
+**Mermaid diagrams and HTML pages show up as plain code.** That is not the plugin — it
+passes Tabbit's text through unchanged. DSH's renderer simply has neither capability: it
+ships no mermaid library, and it does not render raw HTML as a page (it shows the source,
+which is the safe default).
+
+Tables and maths are fine: they render as real tables and KaTeX. Measured — when Tabbit
+wrote `$O(n^2)$`, DSH displayed it correctly.
+
+To see mermaid or HTML actually rendered, use "Open in browser" and look at that account's
+web UI, which renders everything.
 
 ---
 
