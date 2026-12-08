@@ -1,9 +1,8 @@
 // 验证 agentMode=true 时能否拿到正文（第三个 bug 的修复）
-import { loadStore } from '../lib/store.js';
+import { pickAccount } from './_account.mjs';
 import { TabbitSession, chatWithFallback } from '../lib/tabbit-client.js';
 
-const store = loadStore();
-const acc = (store.accounts || []).find(a => a.enabled !== false);
+const acc = pickAccount();
 const s = new TabbitSession({ cookie: acc.cookie, proxy: { host: '127.0.0.1', port: 7897 } });
 
 let pass = 0, fail = 0;

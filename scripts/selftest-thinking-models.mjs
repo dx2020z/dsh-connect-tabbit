@@ -1,9 +1,8 @@
 // 端到端：真实调用验证 reasoning 能拿到，并在拼装后正确
-import { loadStore } from '../lib/store.js';
+import { pickAccount } from './_account.mjs';
 import { TabbitSession } from '../lib/tabbit-client.js';
 
-const store = loadStore();
-const acc = (store.accounts || []).find(a => a.enabled !== false);
+const acc = pickAccount();
 const s = new TabbitSession({ cookie: acc.cookie, proxy: { host: '127.0.0.1', port: 7897 } });
 
 console.log('=== 实测：哪些模型有思考内容 ===\n');

@@ -87,7 +87,12 @@ function walk(dir, out = []) {
 
 const rel = (p) => path.relative(ROOT, p).replaceAll('\\', '/');
 
-// 只查仓库跟踪的文件（未跟踪的临时文件不算）
+// 查两类文件：已被 git 跟踪的 + 尚未跟踪但会被发布的新文件。
+//
+// 为什么要把未跟踪的也算进来：发布前正在写的新文档/新脚本恰恰还没 `git add`，
+// 而它们下一步就会被提交并公开。只查 `git ls-files` 等于「把最可能带着
+// 不该公开内容的那批文件排除在外」——check-secrets 已因同一原因修过一次，
+// 这条防线必须跟上，否则同一类漏网换个检查还会漏。
 let files = [];
 try {
   files = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8' })
@@ -95,6 +100,20 @@ try {
     .map((s) => s.trim())
     .filter(Boolean)
     .map((f) => path.join(ROOT, f));
+
+  const untracked = execFileSync(
+    'git', ['ls-files', '--others', '--exclude-standard'],
+    { cwd: ROOT, encoding: 'utf8' },
+  )
+    .split('\n')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((f) => path.join(ROOT, f));
+
+  if (untracked.length) {
+    files = [...new Set([...files, ...untracked])];
+    console.log(`（含 ${untracked.length} 个尚未提交的新文件）`);
+  }
 } catch {
   files = walk(ROOT);
 }

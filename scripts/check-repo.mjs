@@ -220,6 +220,31 @@ try {
 
 let importCount = 0;
 let brokenImports = 0;
+/**
+ * git 索引里的文件清单（相对路径）。拿不到就返回 null，后续跳过这条检查。
+ *
+ * 为什么必须查这个：`exists()` 只看**磁盘**。而发布有两个入口——
+ *   · `npm pack` 从磁盘打包（会把未跟踪文件带上，包是好的）
+ *   · `dsh plugin add github:owner/repo` 从 **git 仓库**拉（未跟踪文件拿不到）
+ * 于是「lib/index.js import 了一个还没 git add 的新模块」这种状态：
+ * 本地检查全绿、npm 包能装，但**从 GitHub 装的人直接 ERR_MODULE_NOT_FOUND**，
+ * 因为 ESM 在链接阶段就失败，apply() 根本不执行，插件整个不生效。
+ * 2026-12-09 真实出现过（lib/browser-window.js），靠人工才发现。
+ */
+let trackedFiles = null;
+try {
+  const { execFileSync } = await import('node:child_process');
+  trackedFiles = new Set(
+    execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8' })
+      .split('\n')
+      .map((s) => s.trim())
+      .filter(Boolean),
+  );
+} catch {
+  // 不是 git 仓库 / 没有 git —— 跳过跟踪检查，不当作失败
+}
+
+let untrackedImports = 0;
 for (const file of libFiles) {
   const abs = join(ROOT, 'lib', file);
   const source = await readFile(abs, 'utf8');
@@ -230,10 +255,22 @@ for (const file of libFiles) {
     if (!exists(target)) {
       brokenImports += 1;
       bad(`lib/${file} 的相对 import 解析不到`, match[1]);
+      continue;
+    }
+    if (trackedFiles) {
+      const relTarget = rel(target);
+      if (!trackedFiles.has(relTarget)) {
+        untrackedImports += 1;
+        bad(
+          `lib/${file} import 了未被 git 跟踪的文件`,
+          `${relTarget} —— 别人用 dsh plugin add github: 装会 ERR_MODULE_NOT_FOUND（本地却全绿）`,
+        );
+      }
     }
   }
 }
 if (libFiles.length > 0 && brokenImports === 0) ok('所有相对 import 都能解析', `${libFiles.length} 个模块，${importCount} 处 import`);
+if (untrackedImports === 0 && trackedFiles) ok('所有被 import 的文件都已纳入 git（github 安装不会缺文件）');
 
 // ---------------------------------------------------------------- locale
 

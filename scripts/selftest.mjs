@@ -1,17 +1,28 @@
 // 插件完整自测：模拟真实使用路径
+//
+// 注意：这个脚本会写 store。**必须先在临时目录里跑**，不能碰用户真实的
+// `~/.dsh/tabbit-connect.json`——早期版本没有隔离，一次自测就把用户的
+// 账号列表覆盖成了一条假数据（`a1 / 主账号`），真实的多个账号全丢了。
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs';
-import { getSession } from './_session.mjs';
-import { AccountPool } from '../lib/account-pool.js';
-import { chatWithFallback } from '../lib/tabbit-client.js';
-import { loadStore, saveStore } from '../lib/store.js';
+
+// 在 import 任何 lib 之前设好 DSH_HOME，否则 store 已经解析成真实路径了。
+const TMP_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'tabbit-selftest-'));
+process.env.DSH_HOME = TMP_HOME;
+
+const { getSession } = await import('./_session.mjs');
+const { AccountPool } = await import('../lib/account-pool.js');
+const { chatWithFallback } = await import('../lib/tabbit-client.js');
+const { loadStore, saveStore } = await import('../lib/store.js');
 
 let pass = 0, fail = 0;
 const ok = (n) => { console.log(`  [PASS] ${n}`); pass++; };
 const bad = (n, why) => { console.log(`  [FAIL] ${n} -- ${why}`); fail++; };
 
 console.log('=== 1. 获取登录态 ===');
+// 注意：getSession() 会读真实 store 拿 cookie，但**不会写它**（见 _session.mjs）。
+// 下面的 saveStore 只写到临时目录，不会影响用户真实的账号列表。
 const imp = await getSession();
 imp.cookie && imp.cookie.includes('token=')
   ? ok(`来源=${imp.source}, ${imp.count} 个 cookie, user_id=${imp.userId}`)
@@ -23,9 +34,11 @@ saveStore(store);
 const back = loadStore();
 back.accounts[0]?.cookie === imp.cookie ? ok('加密往返一致') : bad('存储', 'cookie 不一致');
 
-const storePath = path.join(process.env.DSH_HOME || path.join(os.homedir(), '.dsh'), 'tabbit-connect.json');
+// 写到临时 DSH_HOME 里，检查完就删——绝不留在用户真实目录
+const storePath = path.join(TMP_HOME, 'tabbit-connect.json');
 const raw = fs.readFileSync(storePath, 'utf8');
 !raw.includes('eyJhbGciOiJSUzI1NiIs') ? ok('落盘无明文 JWT') : bad('存储', '明文泄露');
+console.log(`  （测试写在临时目录：${TMP_HOME}）`);
 
 console.log('\n=== 3. 账号池 ===');
 const pool = new AccountPool(back.accounts, { strategy: 'sticky', proxy: { host: '127.0.0.1', port: 7897 } });
@@ -88,4 +101,12 @@ list[0].active ? ok('active 标记正确') : bad('账号池', 'active 未设置'
 
 console.log('\n' + '='.repeat(50));
 console.log(`结果: ${pass} 通过 / ${fail} 失败`);
+
+// 清掉临时目录。测试绝不留下痕迹。
+try {
+  fs.rmSync(TMP_HOME, { recursive: true, force: true });
+} catch {
+  /* 删不掉就算了，反正不在用户目录里 */
+}
+
 process.exit(fail > 0 ? 1 : 0);

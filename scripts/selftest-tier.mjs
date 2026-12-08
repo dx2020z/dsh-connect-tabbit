@@ -15,25 +15,47 @@ const bad = (n, w) => { console.log(`  [FAIL] ${n} -- ${w}`); fail++; };
 console.log('=== 1. 账号等级识别 ===');
 const view = await pool.modelAvailability();
 console.log(`  会员等级: ${view.tier.memberLevel}`);
-console.log(`  到期时间: ${view.tier.membershipEnd}`);
+console.log(`  到期时间: ${view.tier.membershipEnd || '（无）'}`);
 console.log(`  是否有效: ${view.tier.active}`);
 console.log(`  已用额度: ${view.tier.usagePercent}%`);
 view.tier.memberLevel ? ok('能识别会员等级') : bad('等级', 'null');
-view.tier.membershipEnd ? ok('能识别到期时间') : bad('到期', 'null');
+
+// 会员有效时才应该有不空的到期时间。
+//
+// 实测（2026-12-05，pro 到期当天）：过期后服务端把 member_level 降成 standard，
+// 并把 membership_end_time 返回成空字符串。所以"到期时间为空"在非会员状态下
+// 是**正确行为**，不是缺陷——早期这条断言把它当失败，会员一到期测试就红。
+if (view.tier.active) {
+  view.tier.membershipEnd ? ok('会员有效，能读到到期时间') : bad('到期', '会员有效但到期时间为空');
+} else {
+  // 非会员：允许为空，但等级不能还是 pro/max/ultra
+  !/^(pro|max|ultra)$/i.test(String(view.tier.memberLevel))
+    ? ok(`非会员状态一致（等级 ${view.tier.memberLevel}，无到期时间）`)
+    : bad('等级', `会员已失效但等级仍是 ${view.tier.memberLevel}`);
+}
 typeof view.tier.active === 'boolean' ? ok('能判断会员是否有效') : bad('有效性', '不是布尔');
 
 console.log('\n=== 2. 模型可用性标注 ===');
 const total = view.models.length;
 const avail = view.models.filter(m => m.available).length;
 const unavail = view.models.filter(m => !m.available).length;
+const premium = view.models.filter(m => m.access === 'premium_only');
+const memberActive = view.tier?.active === true;
 console.log(`  模型总数: ${total}`);
+console.log(`  会员有效: ${memberActive}（等级 ${view.tier?.memberLevel}，到期 ${view.tier?.membershipEnd}）`);
 console.log(`  可用: ${avail} | 不可用: ${unavail}`);
 
-// 当前是 pro 会员，所有模型都应可用
-unavail === 0 ? ok('会员期内所有模型均标为可用') : bad('可用性', `${unavail} 个被标为不可用`);
-
-const premium = view.models.filter(m => m.access === 'premium_only');
-premium.every(m => m.available) ? ok(`${premium.length} 个 premium 模型可用`) : bad('premium', '有不可用的');
+// 不写死"应该全部可用"：会员什么时候到期是账号的事实，不是代码的常量。
+// 要断言的是**逻辑一致**：会员有效 → premium 全可用；会员无效 → premium 全不可用。
+if (memberActive) {
+  unavail === 0 ? ok('会员期内所有模型均标为可用') : bad('可用性', `${unavail} 个被标为不可用`);
+  premium.every(m => m.available) ? ok(`${premium.length} 个 premium 模型可用`) : bad('premium', '有不可用的');
+} else {
+  unavail === premium.length
+    ? ok(`会员已过期：${premium.length} 个 premium 模型全部标为不可用`)
+    : bad('可用性', `会员已过期，但只有 ${unavail}/${premium.length} 个 premium 被标为不可用`);
+  premium.every(m => !m.available) ? ok('premium 模型在会员过期后全部不可用') : bad('premium', '有过期后仍可用的');
+}
 
 console.log('\n=== 3. 模型迭代感知字段 ===');
 const withDate = view.models.filter(m => m.createdAt).length;
