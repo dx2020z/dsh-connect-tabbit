@@ -162,6 +162,12 @@ body budget: the **skill catalog** (measured at ~25,000 characters per turn — 
 
 - Reaches `web.tabbit.ai` **through the proxy you configure**
 - May connect to `127.0.0.1:9223` for CDP-based imports
+- The settings endpoints are mounted on DSH's own web server (`/api/tabbit-connect/*`).
+  **Only DSH's own page can call them**: requests must pass DSH's connection admission
+  layer (trusted origin plus an authenticated browser session), cross-origin requests are
+  refused with 403 on top of that, and endpoints with side effects accept POST only.
+  In practice, other web pages open in your browser, and other programs on the same
+  machine, cannot use these endpoints to delete accounts or change settings
 - No telemetry, no third-party reporting, no analytics
 
 ---
