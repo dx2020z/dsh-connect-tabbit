@@ -47,19 +47,33 @@ check('路由处理器里有 requestRejection 这道闸', () => {
   );
 });
 
-check('用 Reflect.get(ctx, connection) 取服务（直接 ctx.connection 拿不到）', () => {
+check('connection 写在 inject 列表里（不写会在注入作用域外抛错）', () => {
+  // 踩过：在 inject 之外访问 ctx.connection 会**抛错**，不是返回 undefined。
+  // 漏掉这一步的后果是整页所有接口 500，连只读的 state 都取不到。
   assert.ok(
-    /Reflect\.get\(\s*ctx\s*,\s*['"]connection['"]\s*\)/.test(SRC),
-    '取 connection 服务的方式不是 Reflect.get——DSH 的 ctx 是代理，属性直取会拿不到',
-  );
-  assert.ok(
-    !/ctx\.connection\?\./.test(SRC),
-    '仍有 ctx.connection 直接访问的写法',
+    /inject\(\[\s*['"]connection['"]\s*,\s*['"]webServer['"]\s*\]/.test(SRC),
+    'inject 列表里没有 connection——requestRejection 会在作用域外抛错',
   );
 });
 
+check('用 Reflect.get 从注入作用域取 connection', () => {
+  assert.ok(
+    /Reflect\.get\(\s*scoped\s*,\s*['"]connection['"]\s*\)/.test(SRC),
+    '取 connection 应写成 Reflect.get(scoped, "connection")',
+  );
+  assert.ok(
+    !/Reflect\.get\(\s*ctx\s*,\s*['"]connection['"]\s*\)/.test(SRC),
+    '仍从外层 ctx 取——那是注入作用域外，会抛错',
+  );
+});
+
+check('取服务包了 try/catch，异常不会让整页 500', () => {
+  const m = SRC.match(/try \{[\s\S]{0,200}requestRejection[\s\S]{0,120}catch/);
+  assert.ok(m, 'requestRejection 调用没有 try/catch 保护');
+});
+
 check('准入被拒时返回 401/403，而不是继续往下走', () => {
-  const m = SRC.match(/const rejection = Reflect[\s\S]{0,400}/);
+  const m = SRC.match(/let rejection;[\s\S]{0,600}/);
   assert.ok(m, '找不到 rejection 取值段');
   assert.ok(/if \(rejection !== undefined\)/.test(m[0]), '缺少「有 rejection 就返回」的判断');
   assert.ok(/return send\(rejection/.test(m[0]), '没有把 rejection 状态码发回去');
@@ -104,6 +118,60 @@ check('旧写法的确会静默成功（这条是记录事实，不是测新代�
   assert.equal(after.length, accounts.length, '旧写法本应一个都不删');
   // 而旧代码在这里照样 return {ok:true} —— 这就是那个 bug
   assert.ok(true);
+});
+
+// ===== 入参校验：不许「缺字段就当默认值」 =====
+//
+// 2026-12-09 审计实测出四个静默做错事的端点，根因都是 readJson 吞异常 + 缺字段用默认值：
+//   /set-models {}                    → visible 默认 true → 隐藏配置 10→0 被清
+//   /set-custom-prompt {text:12345}   → 非字符串当 '' → 已存指令被删
+//   /toggle {id}                      → enabled 缺省 → 账号被停用
+//   /set-host {}                      → 空值通过 → 域名被重置回默认
+// 下面每条断言对应一个端点，校验被删就会红。
+
+check('/set-models 要求 visible 是 boolean', () => {
+  const m = SRC.match(/endsWith\('\/set-models'\)[\s\S]{0,400}/);
+  assert.ok(m, '找不到 /set-models');
+  assert.ok(/typeof body\.visible !== 'boolean'/.test(m[0]), '缺少 visible 类型校验——空 body 会清掉隐藏配置');
+  assert.ok(/return send\(400/.test(m[0]), '缺 visible 时没返回 400');
+});
+
+check('/set-custom-prompt 要求 text 是字符串', () => {
+  const m = SRC.match(/endsWith\('\/set-custom-prompt'\)[\s\S]{0,400}/);
+  assert.ok(m, '找不到 /set-custom-prompt');
+  assert.ok(/typeof body\.text !== 'string'/.test(m[0]), '缺少 text 类型校验——类型传错会被当成清空');
+  assert.ok(/return send\(400/.test(m[0]), '缺 text 时没返回 400');
+});
+
+check('/set-host 要求 host 是字符串', () => {
+  const m = SRC.match(/endsWith\('\/set-host'\)[\s\S]{0,400}/);
+  assert.ok(m, '找不到 /set-host');
+  assert.ok(/typeof body\.host !== 'string'/.test(m[0]), '缺少 host 类型校验——空 body 会重置域名');
+});
+
+check('/toggle 要求 enabled 是 boolean', () => {
+  const m = SRC.match(/endsWith\('\/toggle'\)[\s\S]{0,500}/);
+  assert.ok(m, '找不到 /toggle');
+  assert.ok(/typeof body\.enabled !== 'boolean'/.test(m[0]), '缺少 enabled 类型校验——缺字段会把账号停用');
+  assert.ok(/return send\(400/.test(m[0]), '缺 enabled 时没返回 400');
+});
+
+check('readJson 解析失败会抛错，不再返回 {}', () => {
+  const m = SRC.match(/async function readJson\(req\)[\s\S]{0,1400}/);
+  assert.ok(m, '找不到 readJson');
+  assert.ok(/e\.status = 400/.test(m[0]), '解析失败没标 400');
+  assert.ok(!/catch \{ return \{\};? \}/.test(m[0]), '仍然 catch 后返回空对象——缺字段会退化成默认值');
+});
+
+check('请求体有大小上限（原来无上限，可撑爆内存）', () => {
+  const m = SRC.match(/async function readJson\(req\)[\s\S]{0,1400}/);
+  assert.ok(/MAX_JSON_BYTES/.test(m[0]), '没有上限常量');
+  assert.ok(/BODY_TOO_LARGE|413/.test(m[0]), '超限时没有明确拒绝');
+});
+
+check('catch 分支尊重 e.status（否则 400 会变成 500）', () => {
+  const bad = SRC.split('return send(500, { error: e.message });').length - 1;
+  assert.equal(bad, 0, '还有 ' + bad + ' 处直接 500，会把入参错误报成服务器错误');
 });
 
 const failed = results.filter((ok) => !ok).length;

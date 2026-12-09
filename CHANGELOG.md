@@ -2,6 +2,76 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.2.2] - 2026-12-10
+
+> ⚠️ **0.2.1 是坏的，请直接用 0.2.2。**
+> 0.2.1 里 `ctx.inject(['webServer'])` 漏写了 `connection`，而在注入作用域外访问
+> `ctx.connection` 会抛错（不是返回 undefined），导致 `/api/tabbit-connect/*`
+> **所有接口 500**，设置页整页打不开。0.2.2 修好了它。
+
+### 修复（严重）
+
+- **`inject` 漏写 `connection` 导致设置页全部 500**：改成
+  `ctx.inject(['connection', 'webServer'])`，并从 `scoped` 取服务、包 try/catch。
+  在作用域外访问注入服务是**抛错**而不是返回 `undefined`，这一点写错时表现是
+  「整页 500」而不是「降级」。
+  → 新增回归断言：**必须检查 `inject` 列表本身**。0.2.1 的
+  `selftest-route-guards` 只有 8 条、且断言的是 `Reflect.get(ctx,'connection')`
+  ——而坏代码正好长这样，静态正则把 bug 当成了正确答案。现在 17 条，
+  对 0.2.1 那份代码跑会红 5 条。
+
+- **换号判据把单账号用户打进 30 分钟冷却**（0.2.1 引入的回归）：
+  判据从 `candidates.length > 1` 改成 `shouldSwitchAccount(candidates, current?.id)` 时，
+  没处理 `currentId === undefined`。而 `AccountPool.activeId` 初始就是 `null`，
+  `rebuild()` 只在「active 仍存在」时才赋值，所以 **DSH 每次重启后的第一个请求**
+  都是这个状态 → 单账号被误判成「有别的号可换」→ 走 withFailover →
+  `markFailure` 把唯一的号冷却，而冷却后的错误不是限流形状，
+  `retryOnRateLimit` 直接放弃重试。
+  现在：`!currentId` 时要求 `list.length > 1` 才换号。
+
+- **四个端点「缺字段就按默认值执行」**（静默做错事）：
+  | 端点 | 原行为（实测） | 现在 |
+  |---|---|---|
+  | `/set-models {}` | 隐藏配置 10→0 被清空 | 需 `visible` 为 boolean |
+  | `/set-custom-prompt {text:12345}` | 已存指令被删 | 需 `text` 为字符串 |
+  | `/toggle {id}`（缺 enabled） | 账号被**停用** | 需 `enabled` 为 boolean |
+  | `/set-host {}` | 域名静默重置回默认 | 需 `host` 为字符串 |
+
+  根因是 `readJson` 的 `catch { return {} }`——把所有「缺字段」退化成「用默认值」。
+  现在解析失败直接抛 400；非对象（数组/字符串）也拒；并加了 64 KB 请求体上限
+  （原来 `for await` 无上限，本机进程可撑爆内存）。
+  外层 `catch` 改为尊重 `e.status`，否则 400 会被报成 500。
+
+### 修复（数据安全）
+
+- **`userId` 缺失时按它去重会连带删号**：三处账号去重都写
+  `filter(a => a.userId !== incoming.userId)`。当 `incoming.userId` 是 `undefined` 时，
+  `a.userId !== undefined` 对所有「也没有 userId」的账号都成立为真 → 把它们一起删掉。
+  已抽成 `upsertAccount()`，三处统一调用。
+
+### 测试
+
+- **`selftest-account-safety` 从「假测试」改为绑生产代码**：原先自己写了一份
+  `function upsert(...)` 复制逻辑，改坏 `lib/index.js` 它照样全绿。
+  现在 import 生产的 `upsertAccount` / `shouldSwitchAccount`，15 条用例。
+  变异测试验证：把去重改回毁数据写法 → 红；把换号判据改回不处理 `undefined` → 红 2 条。
+- `selftest-route-guards` 8 → 17 条，新增：`inject` 列表断言、四个端点的入参校验、
+  `readJson` 不再吞异常、请求体上限、`catch` 尊重 `status`。
+
+### 已知未修（记录在案，下个版本处理）
+
+- `selftest-badge.mjs` / `selftest-reasoning.mjs` 同样在测试里复制了生产逻辑（`badgeOf`、
+  `slimSystemPrompt`），对生产代码零约束。
+- `installExitHandlers` 从未被调用（注释里说的「DSH 退出时兜底关窗」不存在），
+  DSH 被强杀时隔离 profile 的 Tabbit 进程会残留。
+- `lib/store.js` 解密失败时 `__loadError` 无人消费，下一次 `saveStore` 会覆盖原密文
+  → 账号永久丢失。
+- `/state` 是只读端点，但它调用的 `windowState()` 在「看不到窗口」时会 taskkill
+  整棵进程树——只读语义下杀进程。
+- `onRetryNotice` / `onAttachmentNotice` 从未被赋值，所以「正在重试」「已读取附件」
+  的提示永远不会显示；`final.note`（超时截断说明）也没有被读出到输出。
+- `lib/shim.js` 全文件无引用（7.4 KB 死代码，仍随包发布）。
+
 ## [0.2.1] - 2026-12-09
 
 ### 安全
