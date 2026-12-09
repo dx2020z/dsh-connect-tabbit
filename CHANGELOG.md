@@ -2,6 +2,32 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.2.1] - 2026-12-09
+
+### 安全
+
+- **设置页接口接入 DSH 宿主准入层**：路由前面加了
+  `Reflect.get(ctx, 'connection').requestRejection(req)`。
+  原来只靠 `isSameOrigin`（比较 `Origin.host === Host`），而这两个请求头
+  都由调用方自己填——本机任意进程伪造一致的值即可通过
+  （实测：把两者都写成 `attacker.example`，请求照样返回 200）。
+  宿主准入层会额外要求「已认证的 live Peer」，伪造不了。
+  `isSameOrigin` 保留作兜底（旧版 DSH 没有 `connection` 服务时仍有保护）
+- 取 `connection` 服务必须用 `Reflect.get(ctx, 'connection')`：DSH 的 `ctx`
+  是带解析逻辑的代理，直接写 `ctx.connection` 拿不到（官方内置插件同样这么取）
+
+### 修复
+
+- **`/remove` 静默成功**：原来不校验 `body.id`，`a.id !== undefined` 恒为真，
+  于是一个账号都不会删，接口却照样返回 `{ ok: true }`，界面显示「已删除」。
+  实测 `POST {}` 返回 200 而数据没变。现在：id 缺失 → 400；
+  id 不存在 → 404；成功时回显 `removed` 便于排查
+
+### 测试
+
+- 新增 `scripts/selftest-route-guards.mjs`（8 条），锁住上面两道闸。
+  两个变异测试验证过：删掉准入层 → 2 条红；删掉 id 校验 → 1 条红
+
 ## [0.2.0] - 2026-12-09
 
 ### 新增
