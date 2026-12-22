@@ -52,12 +52,12 @@ const USER_ALLOWLIST = /^(demo|user|username|public|you|your-name)$/i;
  *
  * 这些不是任何人的真实 userId：
  *   · a1b2c3d4 —— 文档里演示「账号 id 长什么样」的经典假值
- *   · 1184e90f —— 规则自身的注释举例（说明这条规则在抓什么）
+ *   · 8 位真实 userId 前缀不放行 —— 它们是真账号标识，必须改成占位符
  *
  * 之所以要白名单而不是改原文：原文是对的，写的是示例；把示例改得含糊反而
  * 降低文档可读性。真正要防的是「把某人的真 id 写进来」，那类值不在这个表里。
  */
-const USER_ID_SAMPLE_ALLOW = new Set(['a1b2c3d4', '1184e90f']);
+const USER_ID_SAMPLE_ALLOW = new Set(['a1b2c3d4']);
 
 const isPlaceholder = (text) => /<[^<>]{1,20}>/.test(text);
 
@@ -158,7 +158,7 @@ const RULES = [
   },
   {
     label: '疑似真实 userId 前缀',
-    // 插件会在界面与注释里用 userId 前 8 位当账号默认名（如「账号 1184e90f」）。
+    // 插件会在界面与注释里用 userId 前 8 位当账号默认名（如「账号 <前8位>」）。
     // 热门到直接进了注释和 README 样例。单独的 8 位 hex 太容易误报，
     // 所以只在**紧邻「账号」（「账号」「id」等词）**时才算。
     re: /(?:账号|用户|userId)[^\S\r\n]*[:：]?[^\S\r\n]*`?([0-9a-f]{8})(?![0-9a-f])/gi,

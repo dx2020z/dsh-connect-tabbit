@@ -2,6 +2,118 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.3.0] - 2026-12-22
+
+适配 **Tabbit Browser 2.0.50.0**（多 profile 登录）与未来模型改名。
+
+### 新增
+
+- **多 profile 导入**：Tabbit 2.0 起同一台机器可以登录多个账号
+  （独立 Chromium profile：`Default` / `Profile 1` / …，各带自己的 cookie 与区域）。
+  设置页的「环境检测」会列出每个 profile 的登录标识（邮箱/手机脱敏串）与区域，
+  导入时可以选择导入哪一个。
+  - `cookie-import.js`：`findProfile(root, name)` 新增可选的 profile 参数；
+    新增 `listProfiles(root)`、`hostForProfile(root, profile)`。
+  - `/import` 接受 `{ profile }`。
+  - 账号对象新增 `profile`（来源 profile）与 `host`（该账号的 API 域名）。
+  - 自动恢复（登录态失效后重读浏览器）也按 profile 逐个尝试，不再只读 Default。
+- **模型稳定 id**：DSH 选择器里的模型 id 改用 Tabbit 的 `model_key`
+  （`mdl_xxxxxxxx`），而不是 `display_name`。
+  背景：Tabbit 2.0.50 把 `Claude-Sonnet-5.5` 改名成 `Claude Sonnet 5.5`（连字符变空格），
+  用 display_name 当 id 会让已选中的模型突然失效。
+  - 新增导出 `modelKeyOf(m) = m?.key || m?.id`。
+  - 发出的 `selected_model` 仍然用当前 display_name（`wireModel`）。
+  - 旧的 `hiddenModels`（存的是 display_name）启动时自动迁移到 key 并落盘。
+  - **旧会话兼容**：新增 `findModel(models, id)` —— 先精确匹配 key / id / name，再按
+    归一化名字匹配（去符号、小写；只有唯一命中才认）。升级前 DSH 会话里存的旧
+    display_name（如 `Claude-Sonnet-5.5`）仍能找到改名后的模型。
+  - 兼容旧调用方传 display_name（resolveModel / stream / `/test` / `/toggle-model` 都走 `findModel`）。
+  - 不指定 profile 时按 profile 逐个尝试：只登录了 Profile 1（Default 没登录）也能导入，
+    并把实际读到的 profile 记进账号，供自动恢复时精确匹配。
+
+### 兼容性（新旧版本都可用）
+
+- **`connection` 从硬注入改为可选读取**：`ctx.inject(['connection','webServer'], cb)` 的
+  `connection` 是硬依赖 —— Cordis 在服务缺失时不激活回调（实测：只有 `webServer` 的上下文里
+  `cb` 根本不执行），老版本 DSH 没有 `connection` 服务会让整个设置页 404。
+  现在只 inject `webServer`，用 `scoped.get('connection')` 按请求读取；没有该服务时
+  自动回退到同源校验，该服务后加载出来后自动恢复走宿主准入层。
+- **客户端的 `locale` 从硬注入改为软依赖**：`inject: ['slots']`，locale 用
+  `ctx.get('locale')` 读取；没有则嵌套 `ctx.inject(['locale'])` 等它出现；都没有时
+  退回内置中文，设置页照样渲染（不会整个消失）。
+- **未指定 profile 的自动回退**：`importFromTabbit` 不传 `profile` 时按 Default → Profile N
+  依次解密，取第一个能读出有效登录态的 profile（解决「只有 Profile 1 已登录、Default 未登录」
+  时旧前端只发 `{}` 导不进来的问题）。返回结果带实际 `profile` 名。
+
+### 修复
+
+- **`client.js` 访问未注入的 `locale`**：`inject: ['slots']` 而 apply 里直接访问 `ctx.locale`，
+  Cordis 4.1 抛 `cannot get property "locale" without inject`，文案注册永远失败、
+  降级回内置中文。改为软依赖读取（见下面「兼容性」），不改 inject 列表：避免旧宿主
+  没有 locale 服务时整个设置页消失。
+- **CDP 读 cookie 的域名过滤漏 `.com`**：只匹配 `tabbit.ai`，读不到国内版
+  （`web.tabbit.com` / `skills.tabbit-ai.com`）的 cookie。已扩到 `.ai` / `.com` / `tabbit-ai.com`。
+- **环境检测的账号名读的是占位**：`Preferences.account_info[].email` 实际是 `xxx@tab.com`
+  占位；改读 `Local State` 的 `profile.info_cache[..].tabbit_account_menu_info.login_contact`
+  （真实的脱敏邮箱/手机），并带上 `region`。
+- **`x-req-ctx` 旧版本指纹**：删掉了写死的 `1.24.11(10124011)`。
+  实测服务端不校验这个头（带/不带/乱填，`/proxy/v1/model_config/models` 都 200）。
+- **`defaultProfileRoots` 重复项**：`Tabbit\User Data` 在数组里出现两次，
+  `listProfiles()` 会返回重复 profile（设置页 `<select>` 重复 option / React key 冲突）。
+- **`hostForProfile` 的 host 推断**：`importFromTabbit` 的**离线路径**不传 host 时按
+  profile 的 `tabbit.profile.region` 推断（intl → `web.tabbit.ai`，cn → `web.tabbit.com`）；
+  CDP 路径不读 profile/region，走 CDP 时 host 仍按 cookie 所在域推断。自动恢复也因此
+  不再错用全局 host。
+- **指定 profile 时跳过 CDP**：CDP 的 `Network.getAllCookies` 读的是当前实例的 profile，
+  与 `profile` 参数无关 —— 选了 Profile 1 却先走 CDP 会导入成 Default。现在指定 profile
+  时只走离线解密；profile 名也校验 `Default|Profile N`（防 `../` 越出 User Data 根）。
+- 新增账号字段（本次引入 `account.host` / `account.profile` 时踩到并修正的坑）：
+  - `/import` 存 `effectiveHost`（`body.host || imp.host || apiHost()`）—— 若像最初那样
+    只存 `normalizeHost(body.host) || null`，选 cn 的 Profile 1 时 body 只有 `{profile}`，
+    会话会回落到全局 `.ai` 域名，导入显示有效、一聊天 401。
+  - `/set-host` 不清空 `account.host`：来源域是账号的固有属性（cn 的 token 只对
+    `.com` 有效），清掉会让 cn 账号永久失效。全局切换只影响没有来源域的账号。
+  - `/login-window` 存入账号的 host 与探测时用的 host 统一。
+  - 前端「接口域名」区文案说明：profile 账号用自己的来源域。
+
+### 测试
+
+- 新增 `scripts/selftest-profiles-and-modelkeys.mjs`（15 条）：
+  - profile 枚举 / 指定 / 不传时回退 / 不存在；region → host 推断；
+  - modelKeyOf 优先 key、改名后仍能定位；
+  - guard 复核抓到的 5 个回归点（defaultProfileRoots 去重、listProfiles 去重、
+    `/import` 存 effectiveHost、persistApiHost 不清 account.host、hiddenModels 迁移落盘）。
+- 变异测试：改回 `modelKeyOf` 返回 id → 红 1；`findProfile` 忽略 name → 红 2；
+  改回 `/import` 存 null host 或 persistApiHost 清 host → 各红 1。
+
+### 文档与素材
+
+- **微信群二维码更新**（旧码 12-10 过期 → 新码 12-29 到期，`assets/community-qr.png`）。
+- 模型数量同步：`README.md` / `README.en.md` / `docs/DETAIL.md` / `docs/PUBLISHING.md`
+  写「35 个 / 17 + 17」→「36 个 / 17 + 18」；`docs/DISCLAIMER*.md` 的「其余 33 个」→「35 个」。
+- `README*` 新增多 profile 导入说明（「导入账号」「想加第二个账号」两节）；
+  `docs/concurrency-and-onboarding.md` 的「能否识别多账号」一节更新为 Tabbit 2.0
+  的 profile 信息（`login_contact` / `region` / 可选 profile 导入）。
+- 修正 `README*` 里过时的自测数字：「29 个脚本 / 18 个离线 / 202 条断言」→
+  「35 个 / 25 个离线 / 279 条断言」（实测）。
+
+### 已知未修（沿用 0.2.2 的清单，未在本次范围内）
+
+- `lib/store.js` 解密失败时 `__loadError` 无人消费，`saveStore` 会覆盖原密文。
+- `/state` 调的 `windowState()` 会 taskkill 进程树（只读语义下杀进程）。
+- `installExitHandlers` 从未被调用。
+- `onRetryNotice` / `onAttachmentNotice` 从未被赋值；`final.note` 没被读出到输出。
+- `selftest-badge` / `selftest-reasoning` 仍复制生产逻辑。
+- `lib/shim.js` 死代码。
+
+### 环境备注
+
+- 本次开发时用户的 Tabbit cookie 已过期（12-17），所以需要真实账号的测试
+  （`selftest-pool` / `selftest-tier` / `selftest-concurrency` / `selftest-adapter-flow` /
+  `selftest-badge`）失败是**环境原因**（401），不是回归。
+- DSH 桌面版仍是 2.0.24-next（核心 0.2.2-rc.5）；12-20 的 2.0.29 升级因 7-Zip 解压
+  失败（exit code 2）没有装上。
+
 ## [0.2.2] - 2026-12-10
 
 > ⚠️ **0.2.1 是坏的，请直接用 0.2.2。**

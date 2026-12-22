@@ -108,7 +108,7 @@ Note that **those contents are also uploaded to Tabbit's servers**.
 ### 4.3 It is not "unlimited free"
 
 - `Default` was measured as consuming no quota, but that is Tabbit's policy and **may change**
-- The other 33 models consume quota
+- The other 35 models consume quota
 - When quota runs out you must wait for the reset
 
 ---
@@ -136,7 +136,7 @@ account takeover.**
 
 ### 5.3 What leaves your machine (important)
 
-**This plugin sends the following to Tabbit's servers (web.tabbit.ai):**
+**This plugin sends the following to Tabbit's servers (API host: web.tabbit.ai by default; web.tabbit.com for the domestic build, or your custom host):**
 
 | Data | When | Can it be disabled |
 |---|---|---|
@@ -160,7 +160,7 @@ body budget: the **skill catalog** (measured at ~25,000 characters per turn — 
 
 ### 5.4 Local network behaviour
 
-- Reaches `web.tabbit.ai` **through the proxy you configure**
+- Reaches the Tabbit API host (default `web.tabbit.ai`; domestic `web.tabbit.com`) **through the proxy you configure**
 - May connect to `127.0.0.1:9223` for CDP-based imports
 - The settings endpoints are mounted on DSH's own web server (`/api/tabbit-connect/*`).
   **Only DSH's own page can call them**: requests must pass DSH's connection admission

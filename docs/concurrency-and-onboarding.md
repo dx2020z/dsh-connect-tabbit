@@ -72,36 +72,46 @@ Tabbit 限制的是**同一时刻在执行的请求数**，不是"总共发了�
 
 ### 实测：可以识别，但有限制
 
+> 更新（2026-12-22，Tabbit 2.0.50）：账号标识改从 `Local State` 的
+> `profile.info_cache[<profile>].tabbit_account_menu_info.login_contact` 读
+> （脱敏邮箱 / 手机），因为 `Preferences.account_info[].email` 实测是
+> 占位值、`full_name` 为空。区域从 `Preferences.tabbit.profile.region`
+> 读（`intl` / `cn`）。每个 profile 可单独选择导入。
+
 **能识别的**：
 
 | 项 | 能力 |
 |---|---|
 | Tabbit 是否安装 | ✅ 检测 `%LOCALAPPDATA%\Tabbit` |
 | 有几个 profile | ✅ 扫描 `User Data/Default`、`Profile 1/2/...` |
-| 每个 profile 的账号 | ✅ 读 `Preferences` 的 `account_info` |
-| 账号邮箱/ID | ✅ 能拿到 `a1b2c3d4-...@tab.com` 这种 |
-| 是否已登录 | ✅ 有 cookie + 有 account_info |
+| 每个 profile 的账号 | ✅ 读 `Local State` 的 `profile.info_cache[].tabbit_account_menu_info.login_contact` |
+| 每个 profile 的区域 | ✅ 读 `Preferences` 的 `tabbit.profile.region`（`intl` / `cn`） |
+| 账号脱敏标识 | ✅ 形如 `<name>***@gmail.com` / `***`+尾号 这种脱敏串 |
+| 是否已登录 | ✅ 有 cookie + 有 login_contact（或 account_info） |
 
 **拿不到 / 有限制的**：
 
 | 项 | 情况 |
 |---|---|
 | 同一个 profile 内的多 Google 账号 | ⚠️ `account_info` 是数组，但 Tabbit 只用一个；插件也只能用一个会话 |
-| 账号的显示名 | ⚠️ 本机测到 `full_name` 是空，只有 ID 形式的 email |
-| 多账号自动切换浏览器 profile | ❌ 做不到（需要用户手动切 profile 再导入） |
+| 账号的显示名 | ⚠️ `full_name` 实测为空；`login_contact` 是脱敏串 |
+| 多账号自动切换浏览器 profile | ❌ 做不到（需要用户手动切 profile 再导入；导入时可选哪个 profile） |
 
-**实测输出**：
+**实测输出**（2026-12-22 本机，账号标识已替换为占位符）：
 ```
-检测到 1 个已登录账号：a1b2c3d4-0000-1111-2222-333344445555@tab.com
-点击「从 Tabbit 导入」即可使用。
+检测到 3 个已登录的 profile：
+  · Default：<name>***@gmail.com（intl）
+  · Profile 1：*******NNNN（cn）
+  · Profile 2：***@gmail.com（intl）
+点「从 Tabbit 导入」时可以选择要导入哪一个。
 ```
 
 ### 多账号的正确用法
 
 **不是"自动识别所有 Google 账号"，而是：**
 
-1. 在 Tabbit 里切到账号 A → 点导入 → 得到一个账号
-2. 在 Tabbit 里切到账号 B → 再点导入 → 得到第二个账号
+1. 在 Tabbit 里切到账号 A → 设置页「导入哪个配置文件」选 A 的 profile → 点导入
+2. 在 Tabbit 里切到账号 B → 选 B 的 profile → 再点导入
 3. 插件里就有两个账号，可切换、可自动换号
 
 **这是 Tabbit 的登录机制决定的**：一个 profile 同时只有一个活动登录态，

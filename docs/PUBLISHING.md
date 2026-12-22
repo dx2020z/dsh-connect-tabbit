@@ -216,7 +216,7 @@ Tabbit Browser's built-in models into DeepSeek Harness as a model provider.
 
 - Imports the local Tabbit sign-in (CDP, offline DPAPI decrypt on Windows, or a pasted cookie)
 - Keeps several accounts in a pool with automatic failover when one is rate-limited or expired
-- Registers 35 models; the free `Default` model costs no quota and serves as a fallback
+- Registers 36 models; the free `Default` model costs no quota and serves as a fallback
 - Ships a settings page (Settings → Tabbit) for accounts and quota, per-model visibility,
   which context is sent, and a user-defined instruction
 
@@ -332,7 +332,7 @@ node scripts/check-peer-range.cjs 0.3.0-rc.1   # 应该报不匹配
 - [ ] `dsh plugin --profile verify add file:<本地路径>` 装得上，模型选择器里有 Tabbit
 - [ ] `dsh plugin --profile verify2 add github:<owner>/dsh-connect-tabbit` 装得上
 - [ ] 仓库加了 `dsh-plugin` topic
-- [ ] Release `v0.1.0` 已发布
+- [ ] Release `v0.3.0` 已发布（当前版本）
 - [ ] （可选）`npm view dsh-connect-tabbit dist.tarball` 能下载
 - [ ] `data/plugins/<owner>__dsh-connect-tabbit.yml` 本地 `generate-readme.mjs` 校验通过
 - [ ] PR 只加了这一个文件

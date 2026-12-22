@@ -24,7 +24,7 @@
 
 ## 这是什么
 
-DSH 的模型选择器里会多出一个 Tabbit 渠道，当前 35 个模型可选。
+DSH 的模型选择器里会多出一个 Tabbit 渠道，当前 36 个模型可选。
 
 其中 `Default` 是免费不限量的（实测连续调 5 次，额度百分比一动不动），
 可以长期当作兜底通道用。
@@ -51,10 +51,10 @@ DSH 的模型选择器里会多出一个 Tabbit 渠道，当前 35 个模型可�
 那得先注册一个，否则插件没有登录态可以导入。
 
 这里有个差别值得说清楚：**直接去官网注册，是没有会员的**，只能用免费的标准模型，
-那 17 个需要会员的模型你都用不了。
+那 18 个需要会员的模型你都用不了。
 
 如果通过邀请链接注册，并且在电脑端完成一次对话，**双方各得 3 天专业版会员**。
-3 天里全部 35 个模型都能用，包括那些平时要开会员才行的。
+3 天里全部 36 个模型都能用，包括那些平时要开会员才行的。
 
 作者的邀请链接：**<https://web.tabbit.ai/activity/invite/E04F4092>**
 
@@ -180,6 +180,12 @@ pnpm 每次 add 都会重新校验整棵依赖树。在 Plugins 页面里批准�
 带调试端口运行的话走 CDP 直接读；Tabbit 完全退出了的话，
 用 Windows DPAPI 解主密钥再解 cookie。两条都不行还有手动粘贴的兜底。
 
+**Tabbit 2.0 起可以登录多个账号**（浏览器里是多个 Chromium profile：
+`Default`、`Profile 1`…，各带自己的登录态和区域）。
+设置页的「环境检测」会列出每个已登录 profile 的账号标识（邮箱/手机脱敏串）和区域
+（`intl` 国际版 / `cn` 国内版）；每个 profile 只能导入成一个账号。
+在「导入哪个配置文件」里选一个 profile 再点导入，cn 账号会自动走 `web.tabbit.com`。
+
 cookie 会加密后存在 `~/.dsh/tabbit-connect.json`，不是明文。
 导入的时候还会顺手向服务端确认一次这张凭证是不是还有效，
 所以不会出现「以为导入成功了，其实票早废了」的情况。
@@ -189,10 +195,13 @@ cookie 会加密后存在 `~/.dsh/tabbit-connect.json`，不是明文。
 
 ### 想加第二个账号
 
-点「用新窗口登录另一个账号」。它会开一个独立的 Tabbit 窗口
-（独立 profile，不影响你正在用的那个），在里面登录就行。
+**Tabbit 2.0 起**：直接在 Tabbit 里登录第二个账号（切 profile），
+然后在设置页的「导入哪个配置文件」里选那个 profile 导入。
 
-这个按钮存在的原因值得说一下。Tabbit 本身没有切换账号的功能，只能退出登录再登，
+**老版本 Tabbit**（只能单账号）：点「用新窗口登录另一个账号」。
+它会开一个独立的 Tabbit 窗口（独立 profile，不影响你正在用的那个），在里面登录就行。
+
+这个按钮存在的原因值得说一下。老版本的 Tabbit 本身没有切换账号的功能，只能退出登录再登，
 而退出登录会让服务端**吊销**那个账号的凭证，你加一个账号，就把上一个废掉了。
 用独立 profile 各登各的，全程不点退出，多账号才能同时有效。
 
@@ -229,7 +238,7 @@ DSH 的记忆一条都不过去。
 
 ## 模型
 
-当前 35 个，分三档：1 个免费不限量（`Default`）、17 个按量、17 个需要会员。
+当前 36 个，分三档：1 个免费不限量（`Default`）、17 个按量、18 个需要会员。
 目录是运行时从 Tabbit 拉的，它上新模型会自动跟上，不用等插件更新。
 
 选择器里会给模型打标签：免费不限量的、新上线的、快要下线的、需要会员的。
@@ -473,8 +482,8 @@ GitHub 上也可以：[Issues](https://github.com/dx2020z/dsh-connect-tabbit/iss
 
 ## 开发
 
-模块的职责在源代码里有注释。自测脚本在 `scripts/` 下，29 个，
-其中 18 个完全离线（202 条断言），不需要账号和代理：
+模块的职责在源代码里有注释。自测脚本在 `scripts/` 下，35 个，
+其中 25 个完全离线（282 条断言），不需要账号和代理：
 
 ```bash
 node scripts/check-repo.mjs             # 仓库自检
@@ -484,8 +493,10 @@ node scripts/selftest-routes.mjs        # 设置页后端路由
 node scripts/selftest-store.mjs         # 凭据存储与设置持久化
 ```
 
-带 `-real`、`e2e`、`thinking-models` 字样的会真的打 Tabbit 接口，
-需要本机有账号和代理。
+其余 10 个会读真实账号或打 Tabbit 接口（不一定带 `-real` 字样，如 `selftest-tier`、
+`selftest-pool`、`selftest-badge`、`selftest-coherence`、`selftest-capacity`、
+`selftest-agentmode`、`selftest-adapter-flow`、`selftest-concurrency`、`selftest-thinking-models`、
+`selftest`），需要本机有可用账号和代理。
 
 代码结构、协议细节、踩过的坑，见 `lib/` 下的注释和各篇 docs。
 

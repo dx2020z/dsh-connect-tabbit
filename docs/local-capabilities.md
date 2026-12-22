@@ -71,7 +71,7 @@ references 的合法 type（从 422 校验错误里拿到）：
 
 ### ⚠️ 必须知道的隐私问题
 
-**文件内容会发送到 Tabbit 的服务器（web.tabbit.ai）。**
+**文件内容会发送到 Tabbit 的服务器（API 域名，默认 web.tabbit.ai；国内版 web.tabbit.com）。**
 
 这不是本地处理，是真的上传到它的云端。所以：
 

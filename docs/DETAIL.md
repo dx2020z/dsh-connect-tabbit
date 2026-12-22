@@ -9,9 +9,11 @@
 ## 主要能力
 
 - **一键导入登录态**：从 Tabbit 本地 profile 用 DPAPI 解密 cookie，不需要开调试端口
+- **多 profile 导入**（Tabbit 2.0+）：自动列出每个已登录 Chromium profile 的账号与区域（intl / cn）；可按 profile 选择导入，cn 账号自动走 `web.tabbit.com`
+- **稳定模型 id**：模型 id 用 Tabbit 的 `model_key`（不会因 display_name 改名而失效）
 - **多账号池**：多个 Tabbit 账号，一键切换，遇到限流/额度耗尽/登录失效自动换号
 - **额度可见**：每个账号显示已用与剩余百分比、会员等级、到期时间
-- **全部模型**（当前 35 个）：`Default`（不扣额度）、17 个 `free_metered`、17 个 `premium_only`
+- **全部模型**（当前 36 个）：`Default`（不扣额度）、17 个 `free_metered`、18 个 `premium_only`
 - **模型显示开关**：全部模型逐项勾选，不勾的不进模型选择器；可一键隐藏全部需会员的
 - **上下文注入开关**：记忆 / 系统提示词 / 对话历史 / `@` 文件，四类逐项可关
 - **自定义指令**：自定人设或规矩，排在每次请求最前面，不受上面开关影响

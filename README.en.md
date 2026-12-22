@@ -29,7 +29,7 @@ the proxy first; it is usually not the plugin.
 
 ## What this is
 
-DSH's model picker gains a Tabbit channel with 35 models available right now.
+DSH's model picker gains a Tabbit channel with 36 models available right now.
 
 `Default` is free and unlimited: five consecutive calls left the quota percentage
 unchanged, so it works as a long-term fallback.
@@ -58,11 +58,11 @@ control. This channel cannot do those.
 Then you need to register one, otherwise there is no session for the plugin to import.
 
 There is a difference worth spelling out: **registering directly on the site gives you no
-membership**, so you are limited to the free standard model and the 17
+membership**, so you are limited to the free standard model and the 18
 membership-only models stay out of reach.
 
 Registering through an invite link, then completing one conversation on desktop, gives
-**both sides 3 days of Pro**. During those three days all 35 models work, including the
+**both sides 3 days of Pro**. During those three days all 36 models work, including the
 ones that normally require a paid plan.
 
 The author's invite link: **<https://web.tabbit.ai/activity/invite/E04F4092>**
@@ -207,6 +207,12 @@ Click "Import from Tabbit". It tries two routes automatically: CDP if Tabbit is 
 with a debugging port, or offline decryption via Windows DPAPI if Tabbit is fully closed.
 Manual cookie pasting is the fallback.
 
+**Tabbit 2.0 can sign in several accounts** (as separate Chromium profiles: `Default`,
+`Profile 1`…, each with its own sign-in and region). The Environment section lists every
+signed-in profile with its account label (masked email/phone) and region (`intl` / `cn`);
+each profile maps to one imported account. Pick a profile under "Profile to import" before
+importing — a `cn` account automatically uses `web.tabbit.com`.
+
 Cookies are stored encrypted at `~/.dsh/tabbit-connect.json`, never in plain text. The
 import also asks the server once whether the credential is actually still valid, so you
 never end up believing an import succeeded when the ticket was already dead.
@@ -216,13 +222,17 @@ exclusive lock on the cookie database, so even a shared read fails while it is r
 
 ### Adding a second account
 
-Click "Sign in to another account in a new window". It opens a separate Tabbit window with
-its own profile, leaving the one you are using untouched.
+**With Tabbit 2.0**: sign in to a second account in Tabbit (switch profile), then select
+that profile under "Profile to import" and import it.
 
-That button exists for a specific reason. Tabbit has no account switcher: you can only sign
-out and sign back in, and signing out makes the server **revoke** that account's credential.
-So adding one account used to kill the previous one. Separate profiles each keep their own
-sign-in, nothing is ever signed out, and multiple accounts stay valid at the same time.
+**Older Tabbit** (single-account): click "Sign in to another account in a new window".
+It opens a separate Tabbit window with its own profile, leaving the one you are using untouched.
+
+That button exists for a specific reason. Older Tabbit has no account switcher: you can
+only sign out and sign back in, and signing out makes the server **revoke** that account's
+credential. So adding one account used to kill the previous one. Separate profiles each keep
+their own sign-in, nothing is ever signed out, and multiple accounts stay valid at the
+same time.
 
 ### A common setup
 
@@ -261,7 +271,7 @@ Clearing the latter means going to Tabbit's web settings. That is account-level.
 
 ## Models
 
-35 at the moment, in three tiers: one free unlimited (`Default`), 17 metered, 17
+36 at the moment, in three tiers: one free unlimited (`Default`), 17 metered, 18
 membership-only. The catalog is fetched from Tabbit at runtime, so new models appear
 automatically without waiting for a plugin update.
 
@@ -535,8 +545,8 @@ verified on Windows. The tests cover the traps I hit, not every trap you will hi
 
 ## Development
 
-Module responsibilities are documented in the source. Self-tests live in `scripts/`: 29 of
-them, 18 fully offline (202 assertions) needing neither an account nor a proxy:
+Module responsibilities are documented in the source. Self-tests live in `scripts/`: 35 of
+them, 25 fully offline (282 assertions) needing neither an account nor a proxy:
 
 ```bash
 node scripts/check-repo.mjs             # repository preflight
@@ -546,8 +556,10 @@ node scripts/selftest-routes.mjs        # settings-page backend routes
 node scripts/selftest-store.mjs         # credential storage and settings persistence
 ```
 
-Scripts named with `-real`, `e2e` or `thinking-models` call the live Tabbit endpoint and
-need an account and proxy on this machine.
+The other 10 read a real account or call the live Tabbit endpoint (not all have a `-real`-style
+name: `selftest-tier`, `selftest-pool`, `selftest-badge`, `selftest-coherence`,
+`selftest-capacity`, `selftest-agentmode`, `selftest-adapter-flow`, `selftest-concurrency`,
+`selftest-thinking-models`, `selftest`) and need a working account and proxy on this machine.
 
 Code structure, protocol details and the traps are in the comments under `lib/` and in the
 docs.

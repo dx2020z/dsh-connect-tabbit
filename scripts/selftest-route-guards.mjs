@@ -26,6 +26,10 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SRC = readFileSync(path.join(HERE, '..', 'lib', 'index.js'), 'utf8');
+// 只看代码行（去掉注释行）：注释里会引用旧写法/示例，不该被断言当成实现。
+const CODE = SRC.split('\n')
+  .filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line))
+  .join('\n');
 
 const results = [];
 const check = (name, fn) => {
@@ -47,23 +51,26 @@ check('路由处理器里有 requestRejection 这道闸', () => {
   );
 });
 
-check('connection 写在 inject 列表里（不写会在注入作用域外抛错）', () => {
-  // 踩过：在 inject 之外访问 ctx.connection 会**抛错**，不是返回 undefined。
-  // 漏掉这一步的后果是整页所有接口 500，连只读的 state 都取不到。
+check('connection 不进 inject 列表，而是用 ctx.get 可选读取（老版本 DSH 没有该服务时整页仍可用）', () => {
+  // inject 的每一项都是**硬依赖**：缺了它 Cordis 不会激活回调（实测：只有 webServer
+  // 的上下文里 `ctx.inject(['connection','webServer'], cb)` 的回调根本不触发）。
+  // 所以 connection 不能写进 inject 列表 —— 老版本 DSH 没有这个服务就会整页 404。
+  // 改为按请求用 Cordis 的 `ctx.get(name)` 读（不需要 inject，缺失返回 undefined）。
   assert.ok(
-    /inject\(\[\s*['"]connection['"]\s*,\s*['"]webServer['"]\s*\]/.test(SRC),
-    'inject 列表里没有 connection——requestRejection 会在作用域外抛错',
-  );
-});
-
-check('用 Reflect.get 从注入作用域取 connection', () => {
-  assert.ok(
-    /Reflect\.get\(\s*scoped\s*,\s*['"]connection['"]\s*\)/.test(SRC),
-    '取 connection 应写成 Reflect.get(scoped, "connection")',
+    /ctx\.inject\(\s*\[\s*['"]webServer['"]\s*\]/.test(CODE),
+    'webServer 应作为唯一的硬注入依赖',
   );
   assert.ok(
-    !/Reflect\.get\(\s*ctx\s*,\s*['"]connection['"]\s*\)/.test(SRC),
-    '仍从外层 ctx 取——那是注入作用域外，会抛错',
+    !/ctx\.inject\(\s*\[[^\]]*['"]connection['"][^\]]*\]/.test(CODE),
+    'connection 不能写进 inject 列表（硬依赖）——老版本 DSH 会整页 404',
+  );
+  assert.ok(
+    /\.get\(\s*['"]connection['"]\s*[,)]/.test(CODE),
+    '应该用 scoped.get("connection") 可选读取宿主准入服务',
+  );
+  assert.ok(
+    !/\.connection\b/.test(CODE.replace(/\.get\(\s*['"]connection['"]\s*[,)]/g, '')),
+    '不能直接访问 ctx.connection（注入作用域外会抛错）',
   );
 });
 
