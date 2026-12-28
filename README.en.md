@@ -47,7 +47,7 @@ control. This channel cannot do those.
 
 ### What you need
 
-- DSH `>=0.1.7-rc.1` (upper bound `<0.3.0-0`)
+- DSH `>=0.1.7-rc.1` (upper bound `<0.5.0-0`; 0.3.x / 0.4.x untested at runtime, see [Supported DSH versions](#supported-dsh-versions))
 - Node `>=22.5` (auto-import uses `node:sqlite`)
 - Windows for automatic sign-in import (DPAPI); other platforms can paste a cookie by hand
 - A working HTTP proxy (Tabbit's endpoints are not directly reachable)
@@ -167,6 +167,14 @@ reloaded. Do both.
 
 The default is `127.0.0.1:7897` (Clash Verge's default port), configurable in the settings
 page. The proxy is a hard requirement, not an optimization. Without it nothing works.
+
+Environment variables `TABBIT_PROXY_HOST` / `TABBIT_PROXY_PORT` explicitly override the
+settings page (for unattended or portable setups).
+
+With a dead proxy (0.3.1+): startup does not stall (activation makes zero network
+requests; the model catalog is refreshed a few seconds later from the disk cache),
+accounts are **not** mistakenly cooled down (network failure is not account failure),
+and the error points to "check the proxy settings" instead of "no available account".
 
 ---
 
@@ -372,12 +380,19 @@ Details in [concurrency](docs/concurrency-and-onboarding.md).
 
 ## Supported DSH versions
 
-Declared range `>=0.1.7-rc.1`, upper bound `<0.3.0-0`, verified against `0.2.2-rc.5`.
+Declared range `>=0.1.7-rc.1 <0.5.0-0`, verified against `0.2.2-rc.5`. Everything in
+0.3.x / 0.4.x (rcs included) is installable — verified version by version with
+`check-peer-range` under **the host's real matching semantics**: the host's
+install-time check (`dsh-app-boot` plugin-compatibility) runs with
+`includePrerelease: true`, so one wide range covers every prerelease and release in
+the interval (same approach as workbuddy and other leading plugins).
 
-The range is enumerated per minor line rather than written as one broad interval. The
-reason: prerelease semver rules are strict, and `>=0.1.7-rc.1 <0.3.0-0` evaluates to false
-for `0.2.2-rc.5`, which means users hit a dependency-resolution error on install. I add a
-new branch whenever DSH ships a new minor.
+When DSH ships 0.5, bump the upper bound to `<0.6.0-0` and that's it. The bound only
+keeps out prereleases of the next, not-yet-adapted minor.
+
+**0.3.x / 0.4.x are guaranteed installable, not runtime-tested** — the code carries
+defensive measures (`connection` read as an optional service, `locale` as a soft
+dependency); if anything misbehaves, file an issue with your DSH version.
 
 ---
 
@@ -545,8 +560,8 @@ verified on Windows. The tests cover the traps I hit, not every trap you will hi
 
 ## Development
 
-Module responsibilities are documented in the source. Self-tests live in `scripts/`: 35 of
-them, 25 fully offline (282 assertions) needing neither an account nor a proxy:
+Module responsibilities are documented in the source. Self-tests live in `scripts/`: 36 of
+them, 26 fully offline (298 assertions) needing neither an account nor a proxy:
 
 ```bash
 node scripts/check-repo.mjs             # repository preflight

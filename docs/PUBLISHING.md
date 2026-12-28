@@ -272,7 +272,7 @@ npm ci && node scripts/generate-readme.mjs
 
 - **描述是否属实**——这是最容易被退回的一条。描述里写的每个能力，代码里都要能对上。
 - **分类是否贴切**——选得不够准维护者会直接改，不会打回。
-- **是不是占位/空壳仓库**——本插件有 10 个模块约 3700 行实现 + 20 个自测脚本。
+- **是不是占位/空壳仓库**——本插件有 16 个模块实现 + 36 个自测脚本（26 个完全离线，298 条断言）。
 - **源码里有没有可疑东西**——凭据外传、混淆代码、异常安装期行为。
 
 ### 分类怎么选
@@ -298,22 +298,29 @@ voice docs skill workflow git notify dev security remote market fun
 
 ### DSH 版本兼容范围
 
-`package.json` 的 `engines.dsh` 和 `peerDependencies` 用的是**逐个小版本枚举**的写法，不是 `>=0.1.7-rc.1 <0.3.0` 这种：
+`package.json` 的 `engines.dsh` 和 peer `@deepseek-ai/dsh-llm` 用**一条宽带**：
 
 ```json
-">=0.1.7-rc.1 <0.2.0-0 || >=0.2.0-rc.1 <0.2.1-0 || >=0.2.1-rc.1 <0.2.2-0 || >=0.2.2-rc.1 <0.3.0-0"
+">=0.1.7-rc.1 <0.5.0-0"
 ```
 
-原因：node-semver 只在范围里**某个比较符与目标版本的 `major.minor.patch` 元组完全一致、且自身带预发布标签**时才放行预发布版本。`>=0.1.7-rc.1 <0.3.0-0` 看起来宽，实际上匹配不到 `0.2.2-rc.5`，用户装的时候会撞 `ERESOLVE`。
+## 为什么一条宽带就够（2026-12-28 修正，此前两版理解都错了）
 
-DSH 出新版本时，用 `scripts/check-peer-range.cjs` 验证：
+宿主的安装期校验在 `dsh-app-boot` 的 plugin-compatibility：
+`semver.satisfies(runtimeVersion, range, { includePrerelease: true })` ——
+**带 includePrerelease**，预发布版本按普通比较参与所有比较符。所以：
 
-```bash
-node scripts/check-peer-range.cjs 0.2.3-rc.1
-node scripts/check-peer-range.cjs 0.3.0-rc.1   # 应该报不匹配
-```
+- 宽带 `>=0.1.7-rc.1 <0.5.0-0` 对 `0.2.2-rc.5`、`0.3.0-rc.1`、`0.4.0-rc.1` 全部匹配，
+  `0.5.0-rc.1` 被上界正确挡住（rc.1 > 0.5.0-0）。
+- 第一版误解（逐 minor 分段）与第二版修正（仍分段+0.4 段）都是因为拿严格的
+  node-semver 规则当尺子——尺子错了。`check-peer-range.cjs` 已改为与宿主对齐
+  （`--strict` 可切严格模式对照），用错误尺子得出的「分段才能覆盖预发布」结论作废。
+- 开放式 `>=x`（无上界）是另一回事：商店里 104 个这样写的插件没有任何保护，
+  宿主升级出兼容性变化时第一个遭殃。宽带 + `-0` 上界是生态通行做法
+  （workbuddy / doubao 同款）。
 
-不匹配就在范围末尾补一个分支。
+DSH 升 minor 时：`node scripts/check-peer-range.cjs <新版本>`，不匹配就把两条
+范围的上界 `<0.5.0-0` 抬到 `<0.6.0-0`，改一处即可。
 
 ---
 
@@ -332,7 +339,7 @@ node scripts/check-peer-range.cjs 0.3.0-rc.1   # 应该报不匹配
 - [ ] `dsh plugin --profile verify add file:<本地路径>` 装得上，模型选择器里有 Tabbit
 - [ ] `dsh plugin --profile verify2 add github:<owner>/dsh-connect-tabbit` 装得上
 - [ ] 仓库加了 `dsh-plugin` topic
-- [ ] Release `v0.3.0` 已发布（当前版本）
+- [ ] Release `v0.3.1` 已发布（当前版本）
 - [ ] （可选）`npm view dsh-connect-tabbit dist.tarball` 能下载
 - [ ] `data/plugins/<owner>__dsh-connect-tabbit.yml` 本地 `generate-readme.mjs` 校验通过
 - [ ] PR 只加了这一个文件
